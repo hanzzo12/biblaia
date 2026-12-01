@@ -4,6 +4,7 @@ import data from '../data/normative-data.json';
 import * as P from '../providers/index.js';
 import marketSnapshot from '../data/market-snapshot.json';
 import apifySnapshot from '../data/market-apify-snapshot.json';
+import liveSnapshot from '../data/market-live-snapshot.json';
 import { startApp } from './app.js';
 import { mountCities } from './cities.js';
 
@@ -20,7 +21,10 @@ const standalone = document.documentElement.getAttribute('data-standalone') === 
 const online = !standalone && (location.protocol === 'http:' || location.protocol === 'https:');
 const client = online ? P.createMarketClient({ endpoint: '/api/market', timeoutMs: 100000 }) : null;
 // ოფლაინ (file://): პროვაიდერის ჩაშენებული ასლი, თუ ხელმისაწვდომია (contracts §9)
+// 1) ცოცხალი საიტის გაყინული ასლი (scripts/import-live-market.mjs) — ემთხვევა საიტს; 2) ასლებიდან შედგენა.
 const offline = (loc, cur) => {
+  const live = liveSnapshot?.entries?.[`${loc}|${cur}`];
+  if (live && P.validateMarketData(live).ok) return JSON.parse(JSON.stringify(live));
   const md = P.marketDataFromSnapshot(marketSnapshot, loc, cur, { apifySnapshot });
   return md && P.validateMarketData(md).ok ? md : null;
 };

@@ -385,10 +385,10 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
     await p.getByTestId('cities-sort').selectOption('alpha');
     const names = (await table.locator('tbody th').evaluateAll((els) => els.map((e) => e.firstChild.textContent.trim())));
     assert.deepEqual(names, names.slice().sort((a, b) => a.localeCompare(b, 'ka')));
-    // profile recomputes. Spouse + child (3 bedrooms): C 2, D = 4629 x 1.14 = 5277.06, T 1055.412, G 2294.74,
-    // F = T + 0.5 x 1239.328 = 1675.076, S = 5896.724; after rent 3601.984; minus family-4 budget 3602.92 -> -0.936
+    // profile recomputes. Spouse + child (3 bedrooms): C 2, D = 4629 x 1.14 = 5277.06, T 1055.412, G 2323.08 (live copy 01.12.2026),
+    // F = T + 0.5 x 1267.668 = 1689.246, S = 5910.894; after rent 3587.814; minus family-4 budget 3602.92 -> -15.106
     await p.getByTestId('cities-profile-family').selectOption('2');
-    assert.deepEqual(await row('AT-VIENNA'), { S: '5896.72', G: '2294.74', living: '3602.92', left: '-0.94', after: '3601.98' });
+    assert.deepEqual(await row('AT-VIENNA'), { S: '5910.89', G: '2323.08', living: '3602.92', left: '-15.11', after: '3587.81' });
     // A2-R5 65%, alone: D 5014.75, T 1002.95, F = 1002.95 + 0.5 x 179.93 = 1092.915, S 5104.715; after 3921.835; left 2895.725
     await p.getByTestId('cities-profile-family').selectOption('0');
     await p.getByTestId('cities-profile-position').selectOption('A2-R5');
