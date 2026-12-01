@@ -5,7 +5,14 @@
   "actor": "Apify automation-lab/numbeo-scraper",
   "fetchedAt": "2026-11-04",
   "rankingsRows": 547,
-  "note_ka": "Numbeo.com-ის მონაცემი Apify actor-ის რეალური გაშვებიდან; თანხები მისიის დაფინანსების ვალუტაში. Krakow და Donetsk actor-მა ვერ იპოვა (ფასები — მომხმარებლის ასლიდან/დედაქალაქიდან)."
+  "note_ka": "Numbeo.com-ის მონაცემი Apify actor-ის რეალური გაშვებიდან; თანხები მისიის დაფინანსების ვალუტაში. Krakow და Donetsk actor-მა ვერ იპოვა (ფასები — მომხმარებლის ასლიდან/დედაქალაქიდან).",
+  "partialUpdates": [
+   {
+    "fetchedAt": "2026-12-01",
+    "cities": 24,
+    "indicesKept": true
+   }
+  ]
  },
  "stats": {
   "withPrices": 75,
@@ -1256,53 +1263,53 @@
    "currency": "EUR",
    "numbeoCity": "Dublin",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "2185.38",
+      "average": "2193.57",
       "low": "1850",
       "high": "2600"
      },
      "outside_1br": {
-      "average": "1941.04",
+      "average": "1949.42",
       "low": "1800",
       "high": "2200"
      },
      "centre_3br": {
-      "average": "3854.44",
+      "average": "3888.42",
       "low": "3500",
       "high": "4500"
      },
      "outside_3br": {
-      "average": "3023.33",
+      "average": "3058.4",
       "low": "2700",
       "high": "4000"
      }
     },
-    "rentIndex": "58.4"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "253.59",
+     "average": "246.66",
      "low": "150",
      "high": "425"
     },
     "internet": {
-     "average": "47.88",
-     "low": "35",
-     "high": "65"
+     "average": "49.43",
+     "low": "40",
+     "high": "70"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "61.88",
+    "status": "partial",
+    "basketItemsSum": "64.12",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "74.3"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "20",
      "low": "15",
@@ -1313,7 +1320,7 @@
      "low": "75",
      "high": "120"
     },
-    "restaurantIndex": "83.1"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "76.3",
@@ -1323,70 +1330,71 @@
     "costOfLivingPlusRent": "68.1",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "IT-ROME": {
    "currency": "EUR",
    "numbeoCity": "Rome",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1188.64",
-      "low": "900",
-      "high": "1910"
+      "average": "1213.46",
+      "low": "950",
+      "high": "1800"
      },
      "outside_1br": {
-      "average": "805.73",
+      "average": "803.54",
       "low": "650",
       "high": "1000"
      },
      "centre_3br": {
-      "average": "2375",
+      "average": "2386.36",
       "low": "2000",
       "high": "3000"
      },
      "outside_3br": {
-      "average": "1540.48",
+      "average": "1520.45",
       "low": "1400",
       "high": "2000"
      }
     },
-    "rentIndex": "30.7"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "183.97",
+     "average": "204.35",
      "low": "160",
-     "high": "250"
+     "high": "323"
     },
     "internet": {
-     "average": "28.46",
-     "low": "21",
+     "average": "27.82",
+     "low": "24.9",
      "high": "35"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "67.15",
+    "status": "partial",
+    "basketItemsSum": "71.19",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "60"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "16",
+     "average": "18",
      "low": "12",
      "high": "25"
     },
     "midRangeForTwo": {
-     "average": "60",
+     "average": "65",
      "low": "50",
      "high": "80"
     },
-    "restaurantIndex": "58.6"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "60",
@@ -1396,59 +1404,60 @@
     "costOfLivingPlusRent": "46.6",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "IT-MILAN": {
    "currency": "EUR",
    "numbeoCity": "Milan",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1552",
+      "average": "1534.78",
       "low": "1200",
       "high": "2240"
      },
      "outside_1br": {
-      "average": "1024.19",
+      "average": "1029.69",
       "low": "900",
-      "high": "1400"
+      "high": "1350"
      },
      "centre_3br": {
-      "average": "3090.91",
-      "low": "2400",
-      "high": "4400"
+      "average": "3163.64",
+      "low": "2500",
+      "high": "5500"
      },
      "outside_3br": {
-      "average": "1778.26",
+      "average": "1808.33",
       "low": "1500",
       "high": "2500"
      }
     },
-    "rentIndex": "40.5"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "222.34",
+     "average": "228.3",
      "low": "120",
      "high": "326.92"
     },
     "internet": {
-     "average": "26.3",
-     "low": "23",
+     "average": "26.38",
+     "low": "24.9",
      "high": "30"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "82.07",
+    "status": "partial",
+    "basketItemsSum": "81.28",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "75.5"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "20",
      "low": "15",
@@ -1457,9 +1466,9 @@
     "midRangeForTwo": {
      "average": "80",
      "low": "60",
-     "high": "100"
+     "high": "120"
     },
-    "restaurantIndex": "73.9"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "74.3",
@@ -1469,21 +1478,22 @@
     "costOfLivingPlusRent": "58.9",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "IT-BARI": {
    "currency": "EUR",
    "numbeoCity": "Bari",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "797.4",
+      "average": "797.11",
       "low": "758",
       "high": "988"
      },
      "outside_1br": {
-      "average": "580.4",
+      "average": "588",
       "low": "500",
       "high": "700"
      },
@@ -1498,41 +1508,41 @@
       "high": "1200"
      }
     },
-    "rentIndex": "19.9"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "187.92",
+     "average": "225.73",
      "low": "150",
-     "high": "300"
+     "high": "302"
     },
     "internet": {
-     "average": "27.37",
-     "low": "22",
+     "average": "27.19",
+     "low": "24.9",
      "high": "30"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "60.98",
+    "status": "partial",
+    "basketItemsSum": "61.43",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "56.7"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "15",
+     "average": "15.5",
      "low": "10",
      "high": "20"
     },
     "midRangeForTwo": {
      "average": "60",
      "low": "40",
-     "high": "75"
+     "high": "80"
     },
-    "restaurantIndex": "56.1"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "56.4",
@@ -1542,70 +1552,71 @@
     "costOfLivingPlusRent": "39.7",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "CY-NICOSIA": {
    "currency": "EUR",
    "numbeoCity": "Nicosia",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "702.83",
+      "average": "723.87",
       "low": "550",
       "high": "936"
      },
      "outside_1br": {
-      "average": "614.46",
-      "low": "550",
-      "high": "700"
+      "average": "618.67",
+      "low": "597",
+      "high": "650"
      },
      "centre_3br": {
-      "average": "1523.85",
+      "average": "1461.33",
       "low": "1300",
       "high": "2030"
      },
      "outside_3br": {
-      "average": "1173.85",
+      "average": "1120",
       "low": "1000",
       "high": "1500"
      }
     },
-    "rentIndex": "21.9"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "185.48",
-     "low": "85",
-     "high": "360"
+     "average": "184.3",
+     "low": "100",
+     "high": "272.89"
     },
     "internet": {
-     "average": "29.67",
+     "average": "31.82",
      "low": "25",
-     "high": "45"
+     "high": "56.99"
     }
    },
    "groceries": {
-    "status": "fresh",
+    "status": "partial",
     "basketItemsSum": "56.21",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "56.3"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "15",
      "low": "10.1",
-     "high": "25"
+     "high": "30"
     },
     "midRangeForTwo": {
      "average": "60",
      "low": "50",
      "high": "200"
     },
-    "restaurantIndex": "57.6"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "57.7",
@@ -1615,62 +1626,63 @@
     "costOfLivingPlusRent": "41.3",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "LV-RIGA": {
    "currency": "EUR",
    "numbeoCity": "Riga",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "554.5",
+      "average": "566",
       "low": "400",
       "high": "758"
      },
      "outside_1br": {
-      "average": "370.31",
-      "low": "280",
+      "average": "360.56",
+      "low": "250",
       "high": "505"
      },
      "centre_3br": {
-      "average": "1086.32",
+      "average": "1152.5",
       "low": "800",
-      "high": "1900"
+      "high": "2020"
      },
      "outside_3br": {
-      "average": "701.5",
+      "average": "672",
       "low": "500",
       "high": "1200"
      }
     },
-    "rentIndex": "14"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "331.76",
-     "low": "255",
+     "average": "319.68",
+     "low": "240",
      "high": "500"
     },
     "internet": {
-     "average": "16.85",
-     "low": "12",
-     "high": "30"
+     "average": "19.05",
+     "low": "13",
+     "high": "25.98"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "49.76",
+    "status": "partial",
+    "basketItemsSum": "50.58",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "50.5"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "15",
-     "low": "11",
+     "low": "10",
      "high": "25"
     },
     "midRangeForTwo": {
@@ -1678,7 +1690,7 @@
      "low": "50",
      "high": "90"
     },
-    "restaurantIndex": "57.9"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "55.6",
@@ -1688,70 +1700,71 @@
     "costOfLivingPlusRent": "36.6",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "LT-VILNIUS": {
    "currency": "EUR",
    "numbeoCity": "Vilnius",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "757.56",
-      "low": "600",
+      "average": "763.81",
+      "low": "650",
       "high": "899"
      },
      "outside_1br": {
-      "average": "582.35",
-      "low": "500",
+      "average": "569.44",
+      "low": "450",
       "high": "722"
      },
      "centre_3br": {
-      "average": "1342.5",
+      "average": "1422.5",
       "low": "1100",
       "high": "2060"
      },
      "outside_3br": {
-      "average": "987.5",
-      "low": "750",
+      "average": "970",
+      "low": "800",
       "high": "1560"
      }
     },
-    "rentIndex": "18.9"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "210.86",
-     "low": "150",
-     "high": "400"
+     "average": "239.22",
+     "low": "170",
+     "high": "476"
     },
     "internet": {
-     "average": "18.27",
+     "average": "17.98",
      "low": "12",
      "high": "30"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "46.75",
+    "status": "partial",
+    "basketItemsSum": "47.42",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "46.3"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "14",
-     "low": "8",
+     "low": "8.5",
      "high": "18"
     },
     "midRangeForTwo": {
-     "average": "67.5",
+     "average": "70",
      "low": "45",
      "high": "100"
     },
-    "restaurantIndex": "58.7"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "52.7",
@@ -1761,70 +1774,71 @@
     "costOfLivingPlusRent": "37.3",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "MD-CHISINAU": {
    "currency": "EUR",
    "numbeoCity": "Chisinau",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "616.11",
-      "low": "500",
-      "high": "841.9"
+      "average": "620.99",
+      "low": "501.55",
+      "high": "799.41"
      },
      "outside_1br": {
-      "average": "417.13",
-      "low": "346.67",
-      "high": "505"
+      "average": "413.13",
+      "low": "349.74",
+      "high": "506.56"
      },
      "centre_3br": {
-      "average": "1139.8",
-      "low": "800",
-      "high": "1733.33"
+      "average": "1145.95",
+      "low": "802.47",
+      "high": "1748.71"
      },
      "outside_3br": {
-      "average": "725.17",
-      "low": "594.28",
-      "high": "990.47"
+      "average": "729.44",
+      "low": "599.56",
+      "high": "999.26"
      }
     },
-    "rentIndex": "14.9"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "210.51",
-     "low": "157.86",
-     "high": "361.52"
+     "average": "222.05",
+     "low": "159.26",
+     "high": "370.46"
     },
     "internet": {
-     "average": "9.19",
-     "low": "7.03",
-     "high": "10.9"
+     "average": "8.93",
+     "low": "6.5",
+     "high": "10.99"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "35.54",
+    "status": "partial",
+    "basketItemsSum": "35.86",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "34"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "9.9",
-     "low": "7.43",
-     "high": "14.86"
+     "average": "9.99",
+     "low": "7.49",
+     "high": "14.99"
     },
     "midRangeForTwo": {
-     "average": "49.52",
-     "low": "24.76",
-     "high": "74.29"
+     "average": "49.96",
+     "low": "29.98",
+     "high": "74.94"
     },
-    "restaurantIndex": "37.6"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "38",
@@ -1834,70 +1848,71 @@
     "costOfLivingPlusRent": "27.5",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "NL-THE-HAGUE": {
    "currency": "EUR",
    "numbeoCity": "The Hague (Den Haag)",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1505.38",
+      "average": "1483.57",
       "low": "1200",
       "high": "2000"
      },
      "outside_1br": {
-      "average": "1189.23",
+      "average": "1153.33",
       "low": "900",
       "high": "1620"
      },
      "centre_3br": {
-      "average": "2646.92",
+      "average": "2660",
       "low": "1800",
       "high": "3530"
      },
      "outside_3br": {
-      "average": "2149.17",
-      "low": "1800",
+      "average": "2112.73",
+      "low": "1500",
       "high": "2670"
      }
     },
-    "rentIndex": "38.9"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "248.82",
+     "average": "284.18",
      "low": "180",
-     "high": "453.33"
+     "high": "400"
     },
     "internet": {
-     "average": "49.1",
-     "low": "30",
-     "high": "75"
+     "average": "46.36",
+     "low": "34.69",
+     "high": "65"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "65.26",
+    "status": "partial",
+    "basketItemsSum": "64.44",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "67.3"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "20",
      "low": "14",
-     "high": "30"
+     "high": "35"
     },
     "midRangeForTwo": {
      "average": "80",
      "low": "60",
-     "high": "100"
+     "high": "107"
     },
-    "restaurantIndex": "83.8"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "74.7",
@@ -1907,70 +1922,71 @@
     "costOfLivingPlusRent": "58.3",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "NO-OSLO": {
    "currency": "EUR",
    "numbeoCity": "Oslo",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1916.69",
-      "low": "1637.69",
-      "high": "2177.16"
+      "average": "1835.64",
+      "low": "1400.11",
+      "high": "2109.49"
      },
      "outside_1br": {
-      "average": "1474.85",
-      "low": "1204.18",
-      "high": "1734.02"
+      "average": "1423.99",
+      "low": "1166.75",
+      "high": "1680.13"
      },
      "centre_3br": {
-      "average": "2940.07",
-      "low": "2408.37",
-      "high": "3371.71"
+      "average": "2856.35",
+      "low": "2333.51",
+      "high": "3266.91"
      },
      "outside_3br": {
-      "average": "2238.25",
-      "low": "1926.69",
-      "high": "2523.97"
+      "average": "2190.02",
+      "low": "1866.81",
+      "high": "2445.52"
      }
     },
-    "rentIndex": "39.1"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "384.81",
-     "low": "192.67",
-     "high": "744.4"
+     "average": "368.31",
+     "low": "186.68",
+     "high": "653.38"
     },
     "internet": {
-     "average": "49.22",
-     "low": "28.9",
-     "high": "86.6"
+     "average": "61.74",
+     "low": "33.6",
+     "high": "83.91"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "97.11",
+    "status": "partial",
+    "basketItemsSum": "97.66",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "93.1"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "19.27",
-     "low": "13.71",
-     "high": "28.9"
+     "average": "20.53",
+     "low": "13.53",
+     "high": "37.34"
     },
     "midRangeForTwo": {
-     "average": "115.6",
-     "low": "77.07",
-     "high": "173.4"
+     "average": "112.01",
+     "low": "74.67",
+     "high": "186.68"
     },
-    "restaurantIndex": "96.6"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "92.1",
@@ -1980,70 +1996,71 @@
     "costOfLivingPlusRent": "67.9",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "PL-WARSAW": {
    "currency": "EUR",
    "numbeoCity": "Warsaw",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1035.33",
-      "low": "906.63",
-      "high": "1359.95"
+      "average": "1024.22",
+      "low": "895.97",
+      "high": "1343.95"
      },
      "outside_1br": {
-      "average": "822",
-      "low": "650.51",
-      "high": "1019.96"
+      "average": "821.81",
+      "low": "642.86",
+      "high": "1007.96"
      },
      "centre_3br": {
-      "average": "1942.58",
-      "low": "1473.28",
-      "high": "2266.58"
+      "average": "1902.14",
+      "low": "1455.95",
+      "high": "2239.92"
      },
      "outside_3br": {
-      "average": "1328.43",
-      "low": "915.7",
-      "high": "1813.26"
+      "average": "1292.44",
+      "low": "904.93",
+      "high": "1791.93"
      }
     },
-    "rentIndex": "28.1"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "290.15",
-     "low": "171.25",
-     "high": "385.32"
+     "average": "282.2",
+     "low": "179.19",
+     "high": "380.79"
     },
     "internet": {
-     "average": "14.29",
-     "low": "10.2",
-     "high": "20.4"
+     "average": "14.21",
+     "low": "10.08",
+     "high": "18.9"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "45.33",
+    "status": "partial",
+    "basketItemsSum": "45.09",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "46.6"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "10.2",
-     "low": "7.48",
-     "high": "15.87"
+     "average": "10.08",
+     "low": "7.39",
+     "high": "15.68"
     },
     "midRangeForTwo": {
-     "average": "54.4",
-     "low": "36.27",
-     "high": "99.73"
+     "average": "53.76",
+     "low": "35.84",
+     "high": "98.56"
     },
-    "restaurantIndex": "53.7"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "52.7",
@@ -2053,7 +2070,8 @@
     "costOfLivingPlusRent": "41.5",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "PL-KRAKOW": {
    "currency": "EUR",
@@ -2100,53 +2118,53 @@
    "currency": "EUR",
    "numbeoCity": "Lisbon",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1446.43",
+      "average": "1441.07",
       "low": "1200",
-      "high": "1850"
+      "high": "1900"
      },
      "outside_1br": {
-      "average": "1072.31",
+      "average": "1078.89",
       "low": "900",
       "high": "1400"
      },
      "centre_3br": {
-      "average": "2534.44",
+      "average": "2541.2",
       "low": "2000",
       "high": "3500"
      },
      "outside_3br": {
-      "average": "1814.26",
-      "low": "1400",
+      "average": "1831.4",
+      "low": "1500",
       "high": "2300"
      }
     },
-    "rentIndex": "35.7"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "137.71",
-     "low": "86.7",
-     "high": "212.5"
+     "average": "138.16",
+     "low": "90",
+     "high": "200"
     },
     "internet": {
-     "average": "27.95",
-     "low": "20",
-     "high": "50"
+     "average": "27.16",
+     "low": "15",
+     "high": "45"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "55.43",
+    "status": "partial",
+    "basketItemsSum": "55.3",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "50.9"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "15",
      "low": "12",
@@ -2155,9 +2173,9 @@
     "midRangeForTwo": {
      "average": "55",
      "low": "40",
-     "high": "75"
+     "high": "70"
     },
-    "restaurantIndex": "56"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "55.2",
@@ -2167,70 +2185,71 @@
     "costOfLivingPlusRent": "46.3",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "RO-BUCHAREST": {
    "currency": "EUR",
    "numbeoCity": "Bucharest",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "639.37",
-      "low": "467.86",
+      "average": "627.73",
+      "low": "467.91",
       "high": "848"
      },
      "outside_1br": {
-      "average": "420.33",
-      "low": "299.43",
+      "average": "422.51",
+      "low": "300",
       "high": "643"
      },
      "centre_3br": {
-      "average": "974.61",
-      "low": "748.57",
-      "high": "1310"
+      "average": "981.14",
+      "low": "748.65",
+      "high": "1310.14"
      },
      "outside_3br": {
-      "average": "638.01",
-      "low": "561.43",
-      "high": "935.71"
+      "average": "651.64",
+      "low": "561.49",
+      "high": "935.81"
      }
     },
-    "rentIndex": "14.6"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "173.27",
-     "low": "112.29",
-     "high": "224.57"
+     "average": "169.01",
+     "low": "106.06",
+     "high": "224.59"
     },
     "internet": {
-     "average": "8.2",
+     "average": "8.28",
      "low": "6.55",
-     "high": "11.23"
+     "high": "13"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "41.66",
+    "status": "partial",
+    "basketItemsSum": "41.23",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "41.8"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "13.1",
+     "average": "12.63",
      "low": "7.49",
-     "high": "22.46"
+     "high": "28.07"
     },
     "midRangeForTwo": {
-     "average": "56.14",
+     "average": "56.15",
      "low": "33.69",
-     "high": "93.57"
+     "high": "93.58"
     },
-    "restaurantIndex": "51"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "45.3",
@@ -2240,70 +2259,71 @@
     "costOfLivingPlusRent": "31.3",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "GR-ATHENS": {
    "currency": "EUR",
    "numbeoCity": "Athens",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "665.34",
+      "average": "654.15",
       "low": "500",
       "high": "900"
      },
      "outside_1br": {
-      "average": "575.16",
-      "low": "450",
-      "high": "800"
+      "average": "556.63",
+      "low": "400",
+      "high": "750"
      },
      "centre_3br": {
-      "average": "1133.2",
+      "average": "1136.79",
       "low": "900",
       "high": "1600"
      },
      "outside_3br": {
-      "average": "1012.96",
+      "average": "983.33",
       "low": "750",
-      "high": "1499"
+      "high": "1400"
      }
     },
-    "rentIndex": "17.3"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "182.66",
+     "average": "184.7",
      "low": "123.64",
-     "high": "255"
+     "high": "250"
     },
     "internet": {
-     "average": "26.72",
+     "average": "26.31",
      "low": "20",
      "high": "38.03"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "61.43",
+    "status": "partial",
+    "basketItemsSum": "61.05",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "55.6"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "15",
      "low": "12",
-     "high": "25"
+     "high": "30"
     },
     "midRangeForTwo": {
-     "average": "60",
+     "average": "62.5",
      "low": "40",
-     "high": "80"
+     "high": "90"
     },
-    "restaurantIndex": "60.5"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "56.9",
@@ -2313,59 +2333,60 @@
     "costOfLivingPlusRent": "38.8",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "GR-THESSALONIKI": {
    "currency": "EUR",
    "numbeoCity": "Thessaloniki",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "557.64",
-      "low": "500",
+      "average": "555.92",
+      "low": "480",
       "high": "650"
      },
      "outside_1br": {
-      "average": "457.94",
+      "average": "451.84",
       "low": "400",
-      "high": "600"
+      "high": "550"
      },
      "centre_3br": {
-      "average": "994.74",
+      "average": "1004.76",
       "low": "800",
       "high": "1500"
      },
      "outside_3br": {
-      "average": "760.69",
+      "average": "773.39",
       "low": "650",
       "high": "1000"
      }
     },
-    "rentIndex": "14.1"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "196.95",
-     "low": "121.43",
+     "average": "205.2",
+     "low": "127.5",
      "high": "300"
     },
     "internet": {
-     "average": "27.82",
-     "low": "25",
-     "high": "30"
+     "average": "26.88",
+     "low": "21.95",
+     "high": "32.08"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "64.16",
+    "status": "partial",
+    "basketItemsSum": "64.65",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "57.1"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "15",
      "low": "10",
@@ -2376,7 +2397,7 @@
      "low": "40",
      "high": "80"
     },
-    "restaurantIndex": "60.6"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "55.8",
@@ -2386,59 +2407,60 @@
     "costOfLivingPlusRent": "36.7",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "SK-BRATISLAVA": {
    "currency": "EUR",
    "numbeoCity": "Bratislava",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "916.47",
+      "average": "912.31",
       "low": "750",
       "high": "1200"
      },
      "outside_1br": {
-      "average": "696.27",
+      "average": "704",
       "low": "620",
       "high": "850"
      },
      "centre_3br": {
-      "average": "1719.14",
+      "average": "1697.87",
       "low": "1250",
       "high": "2290"
      },
      "outside_3br": {
-      "average": "1253.75",
-      "low": "900",
+      "average": "1272.5",
+      "low": "990",
       "high": "1510"
      }
     },
-    "rentIndex": "24.3"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "229.43",
+     "average": "226.68",
      "low": "150",
-     "high": "303.57"
+     "high": "270"
     },
     "internet": {
-     "average": "17.07",
-     "low": "14",
-     "high": "40"
+     "average": "17.77",
+     "low": "13",
+     "high": "29.41"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "59.84",
+    "status": "partial",
+    "basketItemsSum": "59.57",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "56.5"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "10",
      "low": "8",
@@ -2449,7 +2471,7 @@
      "low": "35",
      "high": "100"
     },
-    "restaurantIndex": "52.5"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "56.9",
@@ -2459,59 +2481,60 @@
     "costOfLivingPlusRent": "42",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "SI-LJUBLJANA": {
    "currency": "EUR",
    "numbeoCity": "Ljubljana",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1042.5",
-      "low": "850",
+      "average": "1023.85",
+      "low": "800",
       "high": "1300"
      },
      "outside_1br": {
-      "average": "826.5",
+      "average": "818.07",
       "low": "700",
       "high": "964"
      },
      "centre_3br": {
-      "average": "2076.15",
+      "average": "1985",
       "low": "1500",
       "high": "2970"
      },
      "outside_3br": {
-      "average": "1427.5",
+      "average": "1419.17",
       "low": "1100",
       "high": "2250"
      }
     },
-    "rentIndex": "26.5"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "254.45",
+     "average": "249.58",
      "low": "200",
-     "high": "377.78"
+     "high": "300"
     },
     "internet": {
-     "average": "34.3",
-     "low": "25",
+     "average": "33.5",
+     "low": "26",
      "high": "45"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "58.76",
+    "status": "partial",
+    "basketItemsSum": "59.12",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "53.8"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "14",
      "low": "9",
@@ -2522,7 +2545,7 @@
      "low": "50",
      "high": "75"
     },
-    "restaurantIndex": "58.8"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "57.9",
@@ -2532,70 +2555,71 @@
     "costOfLivingPlusRent": "43.6",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "HU-BUDAPEST": {
    "currency": "EUR",
    "numbeoCity": "Budapest",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "741.88",
-      "low": "630.44",
-      "high": "890.84"
+      "average": "729.58",
+      "low": "622.93",
+      "high": "880.22"
      },
      "outside_1br": {
-      "average": "576.77",
-      "low": "493.39",
-      "high": "685.26"
+      "average": "574.39",
+      "low": "487.51",
+      "high": "700"
      },
      "centre_3br": {
-      "average": "1461.09",
-      "low": "1233.47",
-      "high": "2200"
+      "average": "1454.19",
+      "low": "1218.77",
+      "high": "1895.86"
      },
      "outside_3br": {
-      "average": "1096.64",
-      "low": "822.31",
-      "high": "1370.52"
+      "average": "1094.69",
+      "low": "812.51",
+      "high": "1354.19"
      }
     },
-    "rentIndex": "21.9"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "156.03",
-     "low": "104.84",
-     "high": "209.69"
+     "average": "140.08",
+     "low": "86.33",
+     "high": "203.13"
     },
     "internet": {
-     "average": "21.18",
-     "low": "15.62",
-     "high": "28.78"
+     "average": "19.76",
+     "low": "15.44",
+     "high": "27.08"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "50.32",
+    "status": "partial",
+    "basketItemsSum": "49.17",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "52.2"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "12.33",
-     "low": "8.22",
-     "high": "19.19"
+     "average": "12.19",
+     "low": "9.48",
+     "high": "20"
     },
     "midRangeForTwo": {
-     "average": "54.82",
-     "low": "38.37",
-     "high": "82.23"
+     "average": "54.17",
+     "low": "37.92",
+     "high": "81.25"
     },
-    "restaurantIndex": "56.1"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "55.5",
@@ -2605,70 +2629,71 @@
     "costOfLivingPlusRent": "40.1",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "SE-STOCKHOLM": {
    "currency": "EUR",
    "numbeoCity": "Stockholm",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1447.67",
-      "low": "1003.16",
-      "high": "1823.92"
+      "average": "1402.17",
+      "low": "1070.44",
+      "high": "1800"
      },
      "outside_1br": {
-      "average": "952.19",
-      "low": "766.05",
-      "high": "1231.15"
+      "average": "941.11",
+      "low": "749.31",
+      "high": "1204.25"
      },
      "centre_3br": {
-      "average": "2411.38",
-      "low": "1823.92",
-      "high": "4103.82"
+      "average": "2442.69",
+      "low": "1935.72",
+      "high": "4014.16"
      },
      "outside_3br": {
-      "average": "1602.77",
-      "low": "1276.74",
-      "high": "2371.1"
+      "average": "1538.5",
+      "low": "1248.85",
+      "high": "2319.29"
      }
     },
-    "rentIndex": "37"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "226.83",
-     "low": "129.19",
-     "high": "392.14"
+     "average": "217.18",
+     "low": "126.37",
+     "high": "383.57"
     },
     "internet": {
-     "average": "36.19",
-     "low": "20.88",
-     "high": "50.16"
+     "average": "37.6",
+     "low": "22.3",
+     "high": "53.52"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "77",
+    "status": "partial",
+    "basketItemsSum": "73.33",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "76.4"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "15.96",
-     "low": "11.76",
-     "high": "25"
+     "average": "15.83",
+     "low": "11.6",
+     "high": "22.3"
     },
     "midRangeForTwo": {
-     "average": "91.2",
-     "low": "63.84",
-     "high": "123.11"
+     "average": "89.2",
+     "low": "71.36",
+     "high": "120.42"
     },
-    "restaurantIndex": "78.6"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "79.1",
@@ -2678,70 +2703,71 @@
     "costOfLivingPlusRent": "59.8",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "CH-BERN": {
    "currency": "EUR",
    "numbeoCity": "Bern",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1915.68",
-      "low": "1306.76",
-      "high": "2613.53"
+      "average": "1915.3",
+      "low": "1309.27",
+      "high": "2618.53"
      },
      "outside_1br": {
-      "average": "1442.89",
-      "low": "1088.97",
-      "high": "1851.25"
+      "average": "1438.21",
+      "low": "1091.05",
+      "high": "1854.79"
      },
      "centre_3br": {
-      "average": "3198.85",
-      "low": "2548.19",
-      "high": "4682.57"
+      "average": "3277.71",
+      "low": "2553.07",
+      "high": "4909.75"
      },
      "outside_3br": {
-      "average": "2400.27",
-      "low": "1851.25",
-      "high": "3266.91"
+      "average": "2405.28",
+      "low": "2182.11",
+      "high": "3273.16"
      }
     },
-    "rentIndex": "44.5"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "246.53",
-     "low": "161.98",
-     "high": "381.14"
+     "average": "314.09",
+     "low": "163.66",
+     "high": "399.33"
     },
     "internet": {
-     "average": "49.55",
-     "low": "43.5",
-     "high": "65.34"
+     "average": "53.28",
+     "low": "42.55",
+     "high": "75.46"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "116.61",
+    "status": "partial",
+    "basketItemsSum": "112.56",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "105.7"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "26.14",
-     "low": "18.51",
-     "high": "32.67"
+     "average": "26.73",
+     "low": "18.55",
+     "high": "32.73"
     },
     "midRangeForTwo": {
-     "average": "109.99",
-     "low": "84.29",
-     "high": "211.26"
+     "average": "131.47",
+     "low": "84.45",
+     "high": "211.66"
     },
-    "restaurantIndex": "108.3"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "108.7",
@@ -2751,70 +2777,71 @@
     "costOfLivingPlusRent": "79.4",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "CH-GENEVA": {
    "currency": "EUR",
    "numbeoCity": "Geneva",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "2595.38",
-      "low": "2069.04",
-      "high": "3136.23"
+      "average": "2642.03",
+      "low": "2073",
+      "high": "3142.24"
      },
      "outside_1br": {
-      "average": "1968.52",
-      "low": "1633.46",
-      "high": "2373.95"
+      "average": "2000.27",
+      "low": "1854.79",
+      "high": "2378.5"
      },
      "centre_3br": {
-      "average": "4630.64",
-      "low": "3811.4",
-      "high": "5564.64"
+      "average": "4561.52",
+      "low": "3818.69",
+      "high": "5575.29"
      },
      "outside_3br": {
-      "average": "3531.61",
-      "low": "3049.12",
-      "high": "4214.31"
+      "average": "3583.62",
+      "low": "3054.95",
+      "high": "4364.22"
      }
     },
-    "rentIndex": "64.3"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "256.68",
-     "low": "163.35",
-     "high": "336.59"
+     "average": "260.35",
+     "low": "163.66",
+     "high": "327.32"
     },
     "internet": {
-     "average": "51.83",
-     "low": "43.56",
-     "high": "65.34"
+     "average": "53.83",
+     "low": "43.64",
+     "high": "72.88"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "119.99",
+    "status": "partial",
+    "basketItemsSum": "120.61",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "107.3"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "27.22",
-     "low": "21.78",
-     "high": "32.67"
+     "average": "27.28",
+     "low": "21.82",
+     "high": "32.73"
     },
     "midRangeForTwo": {
-     "average": "108.9",
-     "low": "65.34",
-     "high": "217.79"
+     "average": "130.93",
+     "low": "74.19",
+     "high": "218.21"
     },
-    "restaurantIndex": "114.5"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "111.3",
@@ -2824,70 +2851,71 @@
     "costOfLivingPlusRent": "89.8",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "CZ-PRAGUE": {
    "currency": "EUR",
    "numbeoCity": "Prague",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "1072.03",
-      "low": "739.33",
-      "high": "1515.62"
+      "average": "1079.96",
+      "low": "738.72",
+      "high": "1500.57"
      },
      "outside_1br": {
-      "average": "870.27",
-      "low": "698.25",
-      "high": "1108.99"
+      "average": "902.95",
+      "low": "738.72",
+      "high": "1108.08"
      },
      "centre_3br": {
-      "average": "2044.62",
-      "low": "1232.21",
-      "high": "3000"
+      "average": "2033.47",
+      "low": "1231.2",
+      "high": "2901.1"
      },
      "outside_3br": {
-      "average": "1380.83",
-      "low": "1026.85",
-      "high": "1848.32"
+      "average": "1389.76",
+      "low": "1026",
+      "high": "1846.8"
      }
     },
-    "rentIndex": "29.4"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "253.76",
-     "low": "205.37",
-     "high": "387.92"
+     "average": "254.99",
+     "low": "205.2",
+     "high": "383.72"
     },
     "internet": {
-     "average": "19.02",
-     "low": "12.32",
-     "high": "30"
+     "average": "19.39",
+     "low": "13.93",
+     "high": "28.73"
     }
    },
    "groceries": {
-    "status": "fresh",
+    "status": "partial",
     "basketItemsSum": "52.23",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "52"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "10.13",
+     "average": "10.26",
      "low": "7.39",
-     "high": "15.61"
+     "high": "16.42"
     },
     "midRangeForTwo": {
-     "average": "41.07",
-     "low": "32.86",
-     "high": "73.93"
+     "average": "41.04",
+     "low": "32.83",
+     "high": "70.03"
     },
-    "restaurantIndex": "47.1"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "57.3",
@@ -2897,13 +2925,14 @@
     "costOfLivingPlusRent": "44.6",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "FI-HELSINKI": {
    "currency": "EUR",
    "numbeoCity": "Helsinki",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
       "average": "1152.38",
@@ -2911,12 +2940,12 @@
       "high": "1720"
      },
      "outside_1br": {
-      "average": "824.9",
+      "average": "811.38",
       "low": "700",
-      "high": "1100"
+      "high": "900"
      },
      "centre_3br": {
-      "average": "2028.75",
+      "average": "2027.06",
       "low": "1710",
       "high": "2600"
      },
@@ -2926,32 +2955,32 @@
       "high": "2100"
      }
     },
-    "rentIndex": "30"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "122.49",
-     "low": "55",
-     "high": "212.5"
+     "average": "154.7",
+     "low": "75",
+     "high": "309"
     },
     "internet": {
-     "average": "21",
+     "average": "28.69",
      "low": "15",
-     "high": "30"
+     "high": "40.98"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "69.12",
+    "status": "partial",
+    "basketItemsSum": "68.09",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "71.3"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
-     "average": "15.5",
+     "average": "16",
      "low": "13",
      "high": "30"
     },
@@ -2960,7 +2989,7 @@
      "low": "67",
      "high": "150"
     },
-    "restaurantIndex": "79.6"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "73.9",
@@ -2970,59 +2999,60 @@
     "costOfLivingPlusRent": "53.9",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "HR-ZAGREB": {
    "currency": "EUR",
    "numbeoCity": "Zagreb",
    "rent": {
-    "status": "fresh",
+    "status": "partial",
     "items": {
      "centre_1br": {
-      "average": "788.24",
-      "low": "700",
+      "average": "803.12",
+      "low": "650",
       "high": "1000"
      },
      "outside_1br": {
-      "average": "600.31",
+      "average": "609.69",
       "low": "550",
       "high": "700"
      },
      "centre_3br": {
-      "average": "1316.67",
+      "average": "1373.68",
       "low": "1100",
       "high": "2000"
      },
      "outside_3br": {
-      "average": "935.94",
+      "average": "954.69",
       "low": "800",
-      "high": "1100"
+      "high": "1150"
      }
     },
-    "rentIndex": "19"
+    "rentIndex": null
    },
    "utilities": {
     "status": "fresh",
     "basic85m2": {
-     "average": "189.75",
-     "low": "139.09",
-     "high": "300"
+     "average": "175.26",
+     "low": "118",
+     "high": "246.54"
     },
     "internet": {
-     "average": "34.33",
-     "low": "20",
+     "average": "31.19",
+     "low": "21.48",
      "high": "44.96"
     }
    },
    "groceries": {
-    "status": "fresh",
-    "basketItemsSum": "60.08",
+    "status": "partial",
+    "basketItemsSum": "61.71",
     "itemsCounted": 15,
     "itemsMissing": 0,
-    "groceriesIndex": "55.9"
+    "groceriesIndex": null
    },
    "restaurants": {
-    "status": "fresh",
+    "status": "partial",
     "inexpensiveMeal": {
      "average": "11",
      "low": "10",
@@ -3033,7 +3063,7 @@
      "low": "50",
      "high": "100"
     },
-    "restaurantIndex": "52.8"
+    "restaurantIndex": null
    },
    "indices": {
     "costOfLiving": "54.2",
@@ -3043,7 +3073,8 @@
     "costOfLivingPlusRent": "38.1",
     "status": "fresh",
     "period": null
-   }
+   },
+   "fetchedAt": "2026-12-01"
   },
   "AU-CANBERRA": {
    "currency": "USD",

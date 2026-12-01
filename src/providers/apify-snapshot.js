@@ -19,7 +19,8 @@ export function apifySnapshotEntryToMarketData(apifySnapshot, locationId, curren
   if (!apifySnapshot || apifySnapshot.kind !== 'market-apify-snapshot' || !apifySnapshot.cities) return null;
   const c = Object.prototype.hasOwnProperty.call(apifySnapshot.cities, locationId) ? apifySnapshot.cities[locationId] : null;
   if (!c || c.currency !== currency) return null;
-  const fetched = String(apifySnapshot.source?.fetchedAt || '');
+  // ქალაქის საკუთარი თარიღი (ნაწილობრივი განახლება, scripts/merge-apify-snapshot.mjs) ან ასლის საერთო თარიღი
+  const fetched = String(c.fetchedAt || apifySnapshot.source?.fetchedAt || '');
   if (!isPartialDate(fetched.slice(0, 10))) return null;
   const blocks = Object.fromEntries(BLOCKS.map((k) => [k, { ...structuredClone(c[k]), status: relabel(c[k]?.status) }]));
   blocks.indices.baseline = NUMBEO_BASELINE_KA;
