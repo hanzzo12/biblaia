@@ -67,7 +67,7 @@
 | `idx_col_ex_rent` | ცხოვრების ღირებულება ქირის გარეშე (წყაროს ბაზით) | index |
 | `idx_col_incl_rent`, `idx_rent`, `idx_groceries`, `idx_restaurants`, `idx_transport` | სხვა ინდექსები | index |
 | `cc_total`, `cc_ex_rent` | Eurostat-ის კორექციის კოეფიციენტი (Brussels=100) | index |
-| `icsc_pai`, `icsc_rpi`, `icsc_rpi_<group>` | ICSC Post Adjustment Index / Retail Price Index (ბაზა — წყაროს მიხედვით) | index |
+| `icsc_pai`, `icsc_rpi`, `icsc_rpi_ex_housing`, `icsc_rpi_<group>` | ICSC Post Adjustment Index / Retail Price Index (ბაზა — წყაროს მიხედვით; ICSC-ის პირობები გავრცელებას კრძალავს — მხოლოდ შიდა შემოწმება, რეპოში არ ინახება) | index |
 | `fx_<CUR>_per_EUR` | გაცვლითი კურსი | rate |
 
 ახალი მეტრიკა საჭიროა? — დაამატე ცხრილში და მიუთითე ანგარიშში.
