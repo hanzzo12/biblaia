@@ -42,7 +42,7 @@ function mockApifyRest({ startStatus = 201, pollsUntilDone = 1, finalStatus = {}
 }
 function setup(opts = {}, env = {}) {
   const clock = { t: T0 }; const kv = mkKv(clock); const f = mockApifyRest(opts);
-  const w = createWorker({ names: SYNTHETIC_NAMES, snapshot: null, apifySnapshot: null, locationCurrencies: LOC_CUR, fetchImpl: f, now: () => clock.t, log: () => {} });
+  const w = createWorker({ names: SYNTHETIC_NAMES, snapshot: null, apifySnapshot: null, runtime: null, locationCurrencies: LOC_CUR, fetchImpl: f, now: () => clock.t, log: () => {} });
   const e = { MARKET_CACHE: kv, APIFY_TOKEN: FAKE_TOKEN, MARKET_PROVIDER: 'apify', MARKET_REFRESH_PAGE_ROWS: '10', MARKET_FIRST_REFRESH_AFTER: '2026-01-01', ...env };
   const tick = () => w.scheduled({ cron: '*/15 * * * *', scheduledTime: clock.t }, e, { waitUntil() {} });
   const state = async () => JSON.parse(kv.m.get(REFRESH_STATE_KEY)?.v || 'null');

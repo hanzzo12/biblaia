@@ -11,9 +11,9 @@ const DAY = 86400000;
 const T0 = Date.parse('2026-11-04T10:00:00Z');
 const body = async (r) => JSON.parse(await r.text());
 function mkKv(clock) { const m = new Map(); return { m, async get(k, t) { const e = m.get(k); if (!e || clock.t > e.until) return null; return t === 'json' ? JSON.parse(e.v) : e.v; }, async put(k, v, o) { m.set(k, { v, until: clock.t + o.expirationTtl * 1000 }); } }; }
-function setup({ snap = snapshot, apify = null, env = {} } = {}) {
+function setup({ snap = snapshot, apify = null, env = {}, runtime = null } = {}) {
   const clock = { t: T0 }; const kv = mkKv(clock); let calls = 0;
-  const w = createWorker({ snapshot: snap, apifySnapshot: apify, fetchImpl: async () => { calls++; return new Response('[]', { status: 201 }); }, now: () => clock.t, log: () => {} });
+  const w = createWorker({ snapshot: snap, apifySnapshot: apify, runtime, fetchImpl: async () => { calls++; return new Response('[]', { status: 201 }); }, now: () => clock.t, log: () => {} });
   const e = { MARKET_CACHE: kv, APIFY_TOKEN: 'synthetic', ...env };
   return { w, kv, clock, env: e, calls: () => calls, get: async (loc, cur) => body(await w.fetch(new Request(`https://x/api/market?location=${loc}&currency=${cur}`), e)) };
 }
@@ -36,7 +36,10 @@ test('KV fresh beats snapshot; budget merged from the snapshot', async () => {
   assert.equal(md.cache.state, 'hit');
   assert.equal(md.rent.items.centre_1br.average, '1234.56', 'synthetic KV value, not snapshot');
   assert.equal(md.budget.source, 'snapshot');
-  assert.equal(md.budget.single.average, '1026.11');
+  // 2026-12 (methodology livingExRent): without an official coefficient the Numbeo single budget (1026.11) is calibrated × 1.71, estimated, low
+  assert.deepEqual([md.budget.single.average, md.budget.basis, md.budget.estimated], ['1754.65', 'numbeo-calibrated', true]);
+  assert.equal(md.metricDetails.budget_ex_rent_1a.confidence, 'low');
+  assert.equal(md.metricDetails.budget_ex_rent_1a.sourceValues[0].value, '1026.11');
   assert.ok(md.warnings.some((w) => w.code === 'snapshot_copy'));
 });
 

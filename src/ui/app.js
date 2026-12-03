@@ -2,7 +2,7 @@
 import { h, replace, uid, clearButton } from './dom.js';
 import * as core from '../core/index.js';
 import { missionPicker, shortName } from './picker.js';
-import { marketTiles, suggestBedrooms, rentFor } from './market.js';
+import { marketTiles, suggestBedrooms, rentFor, rentDetail, CONF_KA } from './market.js';
 import { createMarketService } from './market-service.js';
 import { renderResult, resultModel } from './result.js';
 import { resultPdf, downloadBytes } from './pdf/reports.js';
@@ -104,7 +104,7 @@ export function startApp({ data, meta, online, client, offline = null, fallback 
     if (avg == null) { if (st.rentFromMarket) { st.rentRaw = ''; st.rentFromMarket = false; return true; } return false; }
     if (st.rentFromMarket && st.rentRaw === avg) return false;
     st.rentRaw = avg; st.rentFromMarket = true;
-    st.marketRef = { locationId: md.requestedLocationId, providerId: md.provider?.id ?? 'numbeo-apify', metric: `centre_${beds()}br`, fetchedAt: md.fetchedAt ?? null };
+    st.marketRef = { locationId: md.requestedLocationId, providerId: md.provider?.id ?? 'numbeo-apify', metric: md.rent?.recommended ? `rent_${beds()}br` : `centre_${beds()}br`, fetchedAt: md.fetchedAt ?? null };
     return true;
   }
 
@@ -248,11 +248,13 @@ export function startApp({ data, meta, online, client, offline = null, fallback 
     function fillChip() {
       const avg = rentFor(market.md, beds());
       if (st.rentFromMarket) {
-        replace(chipBox, h('p', { class: 'hint-line', 'data-testid': 'rent-prefill-note' }, `საორიენტაციო — Numbeo-ს საშუალო ქირა (ცენტრი, ${beds()} საძ.). თუ ზუსტი ქირა იცით, ჩაწერეთ.`));
+        const rd = market.md?.rent?.recommended ? rentDetail(market.md, beds()) : null;
+        const src = rd ? `რეკომენდებული ქირა (${rd.sourceValues?.[0]?.sourceId === 'numbeo' ? 'Numbeo, ცენტრი' : 'Eurostat'}, ${beds()} საძ.; სანდოობა: ${CONF_KA[rd.confidence] ?? '—'}${rd.fallback ? '; დედაქალაქის მონაცემი — საორიენტაციო სცენარი' : ''})` : `Numbeo-ს საშუალო ქირა (ცენტრი, ${beds()} საძ.)`;
+        replace(chipBox, h('p', { class: 'hint-line', 'data-testid': 'rent-prefill-note' }, `საორიენტაციო — ${src}. თუ ზუსტი ქირა იცით, ჩაწერეთ.`));
         return;
       }
       if (avg == null || market.md?.currency !== cur || !st.rentTouched) { replace(chipBox); return; }
-      const b = h('button', { type: 'button', class: 'linkish', 'data-testid': 'use-market-rent' }, `Numbeo-ს ფასის დაბრუნება (${core.formatAmount(avg)} ${cur})`);
+      const b = h('button', { type: 'button', class: 'linkish', 'data-testid': 'use-market-rent' }, `${market.md?.rent?.recommended ? 'რეკომენდებული' : 'Numbeo-ს'} ფასის დაბრუნება (${core.formatAmount(avg)} ${cur})`);
       b.addEventListener('click', () => { st.rentTouched = false; prefillRent(); syncInp(); fillChip(); rent.inp.focus(); });
       replace(chipBox, b);
     }

@@ -5,6 +5,8 @@ import * as P from '../providers/index.js';
 import marketSnapshot from '../data/market-snapshot.json';
 import apifySnapshot from '../data/market-apify-snapshot.json';
 import liveSnapshot from '../data/market-live-snapshot.json';
+import marketRuntime from '../data/market/runtime.json';
+import { createOfflineMarket } from '../providers/offline.js';
 import { startApp } from './app.js';
 import { mountCities } from './cities.js';
 
@@ -22,17 +24,9 @@ const online = !standalone && (location.protocol === 'http:' || location.protoco
 const client = online ? P.createMarketClient({ endpoint: '/api/market', timeoutMs: 100000 }) : null;
 // ოფლაინ (file://): პროვაიდერის ჩაშენებული ასლი, თუ ხელმისაწვდომია (contracts §9)
 // 1) ცოცხალი საიტის გაყინული ასლი (scripts/import-live-market.mjs) — ემთხვევა საიტს; 2) ასლებიდან შედგენა.
-// წარმომავლობა თითო ბლოკზე (ძველ ასლში — აღდგენით; ბიუჯეტი მომხმარებლის ასლისაა), დედაქალაქის ნიშანი და მოძველება (> 45 დღე).
-const userSnapshotDate = marketSnapshot?.source?.retrievedAt ?? null;
-const offline = (loc, cur) => {
-  const live = liveSnapshot?.entries?.[`${loc}|${cur}`];
-  if (live && P.validateMarketData(live).ok) {
-    const md = P.applyStaleness(P.refreshFallback(P.ensureProvenance(JSON.parse(JSON.stringify(live)), { userSnapshotDate })), Date.now());
-    if (md && P.validateMarketData(md).ok) return md;
-  }
-  const md = P.marketDataFromSnapshot(marketSnapshot, loc, cur, { apifySnapshot, now: Date.now() });
-  return md && P.validateMarketData(md).ok ? md : null;
-};
+// ოფლაინ: იგივე buildMarketData, რასაც Worker იყენებს (Numbeo ფენები + ოფიციალური ბაზა runtime.json, methodology.json-ის წესებით).
+// ცოცხალი საიტის ასლი (market-live-snapshot.json) — KV ფენის როლში; მოძველება — მომხმარებლის საათით.
+const offline = createOfflineMarket({ liveSnapshot, userSnapshot: marketSnapshot, apifySnapshot, runtime: marketRuntime, now: () => Date.now() });
 
 function boot() {
   for (const el of document.querySelectorAll('[data-meta]')) el.textContent = meta[el.getAttribute('data-meta')] ?? '';

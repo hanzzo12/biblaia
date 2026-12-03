@@ -25,6 +25,16 @@ export const DEFAULT_FILE = path.join(ROOT, 'dist', 'rotation-calculator.html');
  * @param {(route, request) => (Promise<boolean>|boolean)} [opts.onRequest]
  *        optional hook for mocked endpoints; return true if it handled (fulfilled) the route
  */
+/**
+ * ფიქსირებული საათი ყველა გვერდისთვის: ბაზრის მონაცემის მოძველება (> 45 დღე) და თარიღები `Date.now()`-ზეა დამოკიდებული —
+ * ტესტები რომ დროთა განმავლობაში არ შეიცვალოს (მაგ. 2026-12-15-ის შემდეგ), გვერდი ამ მომენტში „ცხოვრობს“.
+ */
+export const E2E_NOW = '2026-12-03T10:00:00Z';
+export async function fixClock(page, { install = false } = {}) {
+  if (install) await page.clock.install({ time: new Date(E2E_NOW) });
+  else await page.clock.setFixedTime(new Date(E2E_NOW));
+}
+
 export async function openOffline(opts = {}) {
   const file = path.resolve(ROOT, opts.file || DEFAULT_FILE);
   if (!fs.existsSync(file)) throw new Error(`build output not found: ${file} (run npm run build)`);
@@ -52,6 +62,7 @@ export async function openOffline(opts = {}) {
   });
 
   const page = await context.newPage();
+  await fixClock(page);
   page.on('console', (msg) => {
     if (msg.type() === 'error') consoleErrors.push(msg.text());
   });
@@ -144,7 +155,7 @@ export async function openServed(browser, origin, { viewport, fakeClock = false 
   const page = await context.newPage();
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
   page.on('pageerror', (e) => consoleErrors.push(String(e)));
-  if (fakeClock) await page.clock.install(); // lets tests fast-forward client timeouts
+  await fixClock(page, { install: fakeClock }); // fakeClock: lets tests fast-forward client timeouts
   await page.goto(origin + '/', { waitUntil: 'load' });
   return { context, page, blockedRequests, consoleErrors, close: () => context.close() };
 }

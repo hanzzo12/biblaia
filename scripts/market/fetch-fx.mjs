@@ -14,7 +14,7 @@
 //
 // Usage:
 //   (add --include-unclear to write the central-bank file into the repo)
-//   node scripts/market/fetch-fx.mjs [--date YYYY-MM-DD] [--raw-dir DIR] [--out-dir DIR]
+//   node scripts/market/fetch-fx.mjs [--date YYYY-MM-DD] [--months 40] [--raw-dir DIR] [--out-dir DIR]
 //   node scripts/market/fetch-fx.mjs --from-dir DIR      # re-normalise saved raw files
 //
 // Downloads use `curl` (honours the HTTPS proxy settings of the environment).
@@ -33,6 +33,7 @@ const opt = (name, def = null) => {
   return i >= 0 && args[i + 1] ? args[i + 1] : def;
 };
 const today = opt('--date', new Date().toISOString().slice(0, 10));
+const MONTHS = Number(opt('--months', '13')); // თვიური საშუალოების რაოდენობა (ქირის კვლევის თვის კურსისთვის საჭიროა ≥ 30)
 const fromDir = opt('--from-dir');
 const rawDir = fromDir || opt('--raw-dir') || mkdtempSync(join(tmpdir(), 'fx-raw-'));
 const outDir = opt('--out-dir', join(ROOT, 'src', 'data', 'market', 'sources'));
@@ -91,7 +92,7 @@ function download(ecbCurrencies) {
   mkdirSync(rawDir, { recursive: true });
   const list = ecbCurrencies.join('+');
   curl(`${ECB_BASE}/D.${list}.EUR.SP00.A?lastNObservations=1&format=jsondata`, 'ecb-daily.json');
-  curl(`${ECB_BASE}/M.${list}.EUR.SP00.A?lastNObservations=13&format=jsondata`, 'ecb-monthly.json');
+  curl(`${ECB_BASE}/M.${list}.EUR.SP00.A?lastNObservations=${MONTHS}&format=jsondata`, 'ecb-monthly.json');
   for (const [cur, s] of Object.entries(CB)) {
     if (s.fetch === false) continue;
     const url = s.url.replace('{DMY}', dmy);
@@ -156,7 +157,7 @@ function main() {
 
   const list = ecbCurs.join('+');
   const urlD = `${ECB_BASE}/D.${list}.EUR.SP00.A?lastNObservations=1&format=jsondata`;
-  const urlM = `${ECB_BASE}/M.${list}.EUR.SP00.A?lastNObservations=13&format=jsondata`;
+  const urlM = `${ECB_BASE}/M.${list}.EUR.SP00.A?lastNObservations=${MONTHS}&format=jsondata`;
   const ecb = [];
   const note = (cur) => `${cur} per 1 EUR. Applies to: ${(byCur[cur] || ['(funding currency)']).join(', ')}.`;
   for (const r of parseEcb(JSON.parse(readRaw('ecb-daily.json')))) {

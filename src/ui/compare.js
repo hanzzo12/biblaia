@@ -3,7 +3,7 @@
 import { h, replace, uid, clearButton } from './dom.js';
 import * as core from '../core/index.js';
 import { missionPicker, shortName } from './picker.js';
-import { marketTiles, rentFor, WITH_DATA, marketRows, marketNotes, GROCERIES_LABEL } from './market.js';
+import { marketTiles, rentFor, WITH_DATA, marketRows, marketNotes, GROCERIES_LABEL, householdFromMembers } from './market.js';
 import { computeChain, chainRows } from './chain.js';
 import { R, mul, div, toFixed2, fromExactString } from '../core/rational.js';
 import { comparePdf, downloadBytes } from './pdf/reports.js';
@@ -105,7 +105,7 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
     const eduOk = curNow === cur || !!conv;          // სწავლა ითვლება ყველა ქალაქში (საჭიროებისას — გადაყვანით)
     const eduConverted = hasEdu && !!conv;
     const r = calc(scenario({ missionId: c.missionId, rent, extras: false, keepEdu: eduOk, eduConvert: conv }));
-    const fam = base.family.length;
+    const fam = householdFromMembers(base.family);
     const chain = computeChain(r, c.md, fam, { hasEdu: hasEdu && eduOk });
     const mm = r?.monthly || {};
     const S = rent == null ? mm.DminusT : mm.S;
@@ -166,7 +166,7 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
           h('span', { class: 'with-cur' }, h('span', { class: 'inp-wrap' }, rentInp, clearButton(rentInp)), h('span', { class: 'cur' }, M.cur))),
         h('div', { class: 'crow' }, h('span', null, 'რამდენს ანაზღაურებს (F)'), h('strong', null, M.F)),
         h('div', { class: 'crow' }, h('span', null, 'თქვენ ამატებთ ქირაში'), h('strong', null, M.extra))),
-      h('div', { class: 'cmarket' }, marketTiles(c.md, beds(), { loading: c.loading, source: false, compact: true, familyCount: scenario({}).family.length })),
+      h('div', { class: 'cmarket' }, marketTiles(c.md, beds(), { loading: c.loading, source: false, compact: true, familyCount: householdFromMembers(scenario({}).family) })),
       h('div', { class: 'cmove no-print' }, left, right));
     // გადათრევა (მაუსი)
     card.addEventListener('dragstart', (e) => { dragId = c.missionId; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.missionId); } catch { /* */ } });

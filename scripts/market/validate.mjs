@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 export const SCHEMA_PATH = path.join(ROOT, 'src/data/market/schema.json');
 export const CONFIDENCE = Object.freeze(['high', 'medium', 'low', 'insufficient']);
-export const GEO_MATCH = Object.freeze(['exact', 'capital', 'country']);
+export const GEO_MATCH = Object.freeze(['exact', 'capital', 'region', 'country']);
 export const STATS = Object.freeze(['average', 'median', 'index', 'tariff', 'price', 'computed']);
 
 /* ------------------------------------------------------------ mini JSON Schema */
@@ -130,10 +130,10 @@ export function validateObservationFile(f) {
     if (!o || typeof o !== 'object') { e.push(`${p}: not_object`); return; }
     if (typeof o.metric !== 'string' || !/^[a-z][a-z0-9_]*$/i.test(o.metric)) e.push(`${p}.metric: invalid`);
     if (o.value === null) { /* აკლია — დასაშვებია */ } else if (typeof o.value !== 'string' || !/^\d+(?:\.\d+)?$/.test(o.value)) e.push(`${p}.value: not a decimal string`);
-    else if (isZeroDecimal(o.value)) e.push(`${p}.value: zero (missing must be null)`);
+    else if (isZeroDecimal(o.value) && !['per_mille', 'percent', 'share'].includes(o.unit)) e.push(`${p}.value: zero (missing must be null)`); // წილი 0‰ — ნამდვილი ნული
     if (o.locationId !== null && !(typeof o.locationId === 'string' && /^[A-Z]{2}-[A-Z0-9-]+$/.test(o.locationId))) e.push(`${p}.locationId: invalid`);
     if (o.locationId !== null && !GEO_MATCH.includes(o.geoMatch)) e.push(`${p}.geoMatch: invalid`);
-    if (!(typeof o.url === 'string' && /^https?:\/\//.test(o.url))) e.push(`${p}.url: missing`);
+    if (o.value !== null && !(typeof o.url === 'string' && /^https?:\/\//.test(o.url))) e.push(`${p}.url: missing`);
     if (o.value !== null && !(typeof o.referencePeriod === 'string' && o.referencePeriod)) e.push(`${p}.referencePeriod: missing`);
     if (o.stat != null && !STATS.includes(o.stat)) e.push(`${p}.stat: invalid`);
     if (o.range && o.range.type != null && !['published-min-max', 'interquartile', 'computed-ci95'].includes(o.range.type)) e.push(`${p}.range.type: invalid`);

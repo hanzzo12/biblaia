@@ -256,32 +256,32 @@ function checkMetricDetails(md, e) {
   if (entries.length > 200) e.push('metricDetails: too_many');
   for (const [k, d] of entries.slice(0, 200)) {
     const p = `metricDetails.${k}`;
-    if (!/^[a-z][a-z0-9_]{0,63}$/.test(k)) { e.push(`${p}: invalid_key`); continue; }
+    if (!/^[a-z][A-Za-z0-9_]{0,63}$/.test(k)) { e.push(`${p}: invalid_key`); continue; }
     if (!isPlainObject(d)) { e.push(`${p}: not_object`); continue; }
-    keys(d, ['confidence', 'range', 'sources', 'referencePeriod', 'retrievedAt', 'fallback'], ['confidenceReason', 'method', 'estimated', 'sourceDisagreementPercent', 'value', 'currency', 'unit', 'warnings'], `${p}.`, e);
+    keys(d, ['recommendedValue', 'confidence', 'range', 'sourceValues', 'referencePeriod', 'retrievedAt', 'fallback', 'estimated', 'warnings'],
+      ['confidenceReason', 'method', 'sourceDisagreementPercent', 'currency', 'unit', 'fallbackFrom', 'incompatible', 'alternatives', 'stale', 'base'], `${p}.`, e);
     if (!CONFIDENCE_LEVELS.includes(d.confidence)) e.push(`${p}.confidence: invalid`);
-    if (d.range !== null) {
-      if (!isPlainObject(d.range)) e.push(`${p}.range: not_object`);
-      else {
-        keys(d.range, ['low', 'high', 'type'], [], `${p}.range.`, e);
-        for (const f of ['low', 'high']) if (d.range[f] !== null && !isPositiveDecimalString(d.range[f])) e.push(`${p}.range.${f}: not_positive_decimal_or_null`);
-        if (d.range.type !== null && !RANGE_TYPES.includes(d.range.type)) e.push(`${p}.range.type: invalid`);
-      }
+    if (d.recommendedValue !== null && !isPositiveDecimalString(d.recommendedValue)) e.push(`${p}.recommendedValue: not_positive_decimal_or_null`);
+    if (!isPlainObject(d.range)) e.push(`${p}.range: not_object`);
+    else {
+      keys(d.range, ['low', 'high', 'type'], [], `${p}.range.`, e);
+      for (const f of ['low', 'high']) if (d.range[f] !== null && !isPositiveDecimalString(d.range[f])) e.push(`${p}.range.${f}: not_positive_decimal_or_null`);
+      if (d.range.type !== null && !RANGE_TYPES.includes(d.range.type)) e.push(`${p}.range.type: invalid`);
     }
-    if (!Array.isArray(d.sources) || d.sources.length > 20) e.push(`${p}.sources: invalid`);
-    else d.sources.forEach((/** @type {any} */ s, i) => {
-      if (!isPlainObject(s)) { e.push(`${p}.sources[${i}]: not_object`); return; }
-      if (!(typeof s.sourceId === 'string' && PROVENANCE_ID_RE.test(s.sourceId))) e.push(`${p}.sources[${i}].sourceId: invalid`);
-      if (s.url != null && !isSafeUrl(s.url)) e.push(`${p}.sources[${i}].url: invalid_url`);
+    if (!Array.isArray(d.sourceValues) || d.sourceValues.length > 30) e.push(`${p}.sourceValues: invalid`);
+    else d.sourceValues.forEach((/** @type {any} */ s, i) => {
+      if (!isPlainObject(s)) { e.push(`${p}.sourceValues[${i}]: not_object`); return; }
+      if (!(typeof s.sourceId === 'string' && PROVENANCE_ID_RE.test(s.sourceId))) e.push(`${p}.sourceValues[${i}].sourceId: invalid`);
+      if (s.url != null && !isSafeUrl(s.url)) e.push(`${p}.sourceValues[${i}].url: invalid_url`);
+      if (s.value != null && !(typeof s.value === 'string' && /^\d+(?:\.\d+)?$/.test(s.value))) e.push(`${p}.sourceValues[${i}].value: not_decimal`);
     });
-    if (d.referencePeriod !== null && !(typeof d.referencePeriod === 'string' && REFERENCE_PERIOD_RE.test(d.referencePeriod))) e.push(`${p}.referencePeriod: invalid`);
+    if (d.recommendedValue !== null && d.sourceValues?.length === 0) e.push(`${p}: value_without_source`);
+    if (d.referencePeriod !== null && !(typeof d.referencePeriod === 'string' && /^\d{4}(?:-\d{2}(?:-\d{2})?|-S[12]|-Q[1-4])?$/.test(d.referencePeriod))) e.push(`${p}.referencePeriod: invalid`);
     if (d.retrievedAt !== null && !(typeof d.retrievedAt === 'string' && isPartialDate(d.retrievedAt))) e.push(`${p}.retrievedAt: invalid`);
-    if (d.fallback !== null) {
-      const f = d.fallback;
-      const ok = isPlainObject(f) && ((f.kind === 'capital' && typeof f.fromLocationId === 'string' && LOCATION_ID_RE.test(f.fromLocationId)) || (f.kind === 'country' && f.fromLocationId === null));
-      if (!ok) e.push(`${p}.fallback: invalid`);
-    }
-    if ('value' in d && d.value !== null && !isPositiveDecimalString(d.value)) e.push(`${p}.value: not_positive_decimal_or_null`);
+    if (typeof d.fallback !== 'boolean') e.push(`${p}.fallback: not_boolean`);
+    if (typeof d.estimated !== 'boolean') e.push(`${p}.estimated: not_boolean`);
+    if (!Array.isArray(d.warnings)) e.push(`${p}.warnings: not_array`);
+    if ('fallbackFrom' in d && d.fallbackFrom !== null && !(typeof d.fallbackFrom === 'string' && LOCATION_ID_RE.test(d.fallbackFrom))) e.push(`${p}.fallbackFrom: invalid`);
   }
 }
 
@@ -341,8 +341,15 @@ export function validateMarketData(obj, options = {}) {
   const r = obj.rent;
   if (!isPlainObject(r)) e.push('rent: not_object');
   else {
-    keys(r, ['status', 'items', 'rentIndex'], ['fallback', 'provenance'], 'rent.', e);
+    keys(r, ['status', 'items', 'rentIndex'], ['fallback', 'provenance', 'recommended'], 'rent.', e);
     let v = false;
+    if ('recommended' in r) {
+      if (!isPlainObject(r.recommended)) e.push('rent.recommended: not_object');
+      else {
+        keys(r.recommended, [], ['rent_1br', 'rent_2br', 'rent_3br'], 'rent.recommended.', e);
+        for (const k of ['rent_1br', 'rent_2br', 'rent_3br']) if (k in r.recommended && checkPrice(r.recommended[k], `rent.recommended.${k}`, e)) { v = true; money = true; }
+      }
+    }
     if (!isPlainObject(r.items)) e.push('rent.items: not_object');
     else {
       keys(r.items, Object.keys(RENT_METRICS), [], 'rent.items.', e);
@@ -390,9 +397,9 @@ export function validateMarketData(obj, options = {}) {
     if (!isPlainObject(b)) e.push('budget: not_object');
     else {
       keys(b, ['status', 'single', 'family4', 'sourceUpdatedAt', 'source'], ['fallback', 'basis', 'estimated', 'provenance'], 'budget.', e);
-      if ('basis' in b && b.basis !== 'numbeo' && b.basis !== 'estimated-from-index') e.push('budget.basis: invalid');
+      if ('basis' in b && !['numbeo', 'estimated-from-index', 'official', 'numbeo-calibrated'].includes(b.basis)) e.push('budget.basis: invalid');
       if ('estimated' in b && typeof b.estimated !== 'boolean') e.push('budget.estimated: not_boolean');
-      if (b.estimated === true && b.basis !== 'estimated-from-index') e.push('budget.estimated: requires_basis_estimated');
+      if (b.estimated === true && !['estimated-from-index', 'numbeo-calibrated'].includes(b.basis)) e.push('budget.estimated: requires_basis_estimated');
       const v = [checkPrice(b.single, 'budget.single', e), checkPrice(b.family4, 'budget.family4', e)].some(Boolean);
       checkStatus(b.status, v, 'budget', e);
       if (b.sourceUpdatedAt !== null && !isPartialDate(b.sourceUpdatedAt)) e.push('budget.sourceUpdatedAt: not_partial_date_or_null');

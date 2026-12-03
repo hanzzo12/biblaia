@@ -110,7 +110,7 @@ test('offline file://: golden Vienna S, rent breakdown, chain, living remainder;
     assert.equal(chain.at(-1)[0], 'remainder-living', 'living remainder is the last chain row');
     // living deduction = family-of-4 budget shown in the page's own market block (spouse + child -> not alone)
     const budget = p.locator('[data-testid="market-result"] .irow[data-tile="budget"]');
-    assert.match(await budget.innerText(), /ოჯახი \(4\)/, 'family budget tile (spouse + child -> not alone)');
+    assert.match(await budget.innerText(), /2 ზრდასრული \+ 1 ბავშვი/, 'household budget tile (employee + spouse = 2 adults, child = 1 child; methodology householdScale)');
     const fam4 = await budget.getByTestId('market-budget').getAttribute('data-value');
     assert.match(fam4 ?? '', /^\d+(\.\d+)?$/, `family-4 budget shown: ${fam4}`);
     for (const t of ['rent', 'utilities', 'internet', 'groceries', 'restaurants', 'budget', 'index']) {
@@ -348,21 +348,22 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
       return { S: num(await td(2)), G: num(await td(3)), living: num(await td(4)), left: await tr.getByTestId('cities-col-left').getAttribute('data-value'), after: num(await td(6)) };
     };
     // Vienna, A2-R6 60%, alone (hand-derived): D = 5000 x 0.6 x 1.543 = 4629, T 925.8, G 1182.88 -> F = 925.8 + 0.5 x 257.08 = 1054.34
-    // S = 4629 - 925.8 + 1054.34 = 4757.54; after rent 3574.66; minus single budget 1026.11 -> 2548.55
-    assert.deepEqual(await row('AT-VIENNA'), { S: '4757.54', G: '1182.88', living: '1026.11', left: '2548.55', after: '3574.66' });
+    // 2026-12 (market DB): G = recommended rent (Eurostat 2025 survey × HICP actual rentals) 1326.15 -> F = 925.8 + 0.5 x 400.35 = 1125.975,
+    // S = 4629 - 925.8 + 1125.975 = 4829.175; after rent 3503.025; minus living cost 1 adult (Belgium HBS × CC 99.6) 1756.43 -> 1746.595
+    assert.deepEqual(await row('AT-VIENNA'), { S: '4829.18', G: '1326.15', living: '1756.43', left: '1746.60', after: '3503.03' });
     // default order: rows with a full living-cost estimate by data-eur desc, then utilities-only rows (e.g. Ashgabat), then rows without values
     const UTIL_ONLY = 'გამოკლებულია მხოლოდ კომუნალური + ინტერნეტი (სრული ხარჯი Numbeo-ზე არ არის)';
     const tiers = () => table.locator('tbody tr').evaluateAll((trs, note) => trs.map((tr) => {
       const c = tr.querySelector('[data-testid="cities-col-left"]');
       const eur = c.getAttribute('data-eur');
-      return { loc: tr.getAttribute('data-location'), eur: eur === '' ? null : Number(eur), util: (tr.querySelector('.row-note')?.textContent ?? '').includes(note), flag: !!tr.getAttribute('data-flag'), warn: !!tr.querySelector('[data-testid="cities-row-warning"]') };
+      return { loc: tr.getAttribute('data-location'), eur: eur === '' ? null : Number(eur), util: (tr.querySelector('.row-note')?.textContent ?? '').includes(note), flag: ['capital', 'insufficient'].includes(tr.getAttribute('data-flag')), anyFlag: !!tr.getAttribute('data-flag'), warn: !!tr.querySelector('[data-testid="cities-row-warning"]') };
     }), UTIL_ONLY);
     const checkTiers = (rows, dir) => {
-      // 2026-12: capital-fallback / low-confidence rows (tr[data-flag]) form their own tier after exact-city rows, with a visible warning
+      // 2026-12 (methodology.ranking): low-confidence rows stay in the main tier with a visible warning; capital-fallback / insufficient rows form their own tier after exact-city rows
       const tier = (r) => (r.eur == null ? 3 : r.flag ? 2 : r.util ? 1 : 0);
       const t = rows.map(tier);
       assert.deepEqual(t, t.slice().sort((a, b) => a - b), `${dir}: full estimates, then utilities-only, then capital/low-confidence, then no data`);
-      for (const r of rows) assert.equal(r.flag, r.warn, `${r.loc}: flagged row shows a warning`);
+      for (const r of rows) assert.equal(r.anyFlag, r.warn, `${r.loc}: flagged row (low/insufficient/capital) shows a warning`);
       for (const k of [0, 1, 2]) {
         const v = rows.filter((r) => tier(r) === k).map((r) => r.eur);
         assert.deepEqual(v, v.slice().sort((a, b) => (dir === 'desc' ? b - a : a - b)), `${dir}: tier ${k} sorted by data-eur`);
@@ -370,11 +371,15 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
     };
     const def = await tiers();
     checkTiers(def, 'desc');
+    // 2026-12: Ashgabat now has an official living cost (Eurostat outside-EU coefficient) — no longer utilities-only.
+    // Capital-city data (Ganja → Baku) and insufficient living cost (Baku: official vs Numbeo > 100% apart) are flagged and come after exact rows.
     const ash = def.find((r) => r.loc === 'TM-ASHGABAT');
-    assert.ok(ash, 'Ashgabat row present');
-    assert.equal(ash.util, true, 'Ashgabat row shows the utilities-only note');
-    assert.notEqual(def[0].loc, 'TM-ASHGABAT', 'Ashgabat not first by default');
-    assert.ok(def.findIndex((r) => r.loc === 'TM-ASHGABAT') > def.findLastIndex((r) => r.eur != null && !r.util && !r.flag), 'Ashgabat after all full-estimate rows');
+    assert.ok(ash && !ash.util, 'Ashgabat row present, living cost from the official estimate');
+    for (const loc of ['AZ-GANJA', 'AZ-BAKU']) {
+      const r = def.find((x) => x.loc === loc);
+      assert.ok(r && r.flag && r.warn, `${loc} flagged with a visible warning`);
+      assert.ok(def.findIndex((x) => x.loc === loc) > def.findLastIndex((x) => x.eur != null && !x.util && !x.flag), `${loc} after all exact full-estimate rows`);
+    }
     const vat = await row('VA-VATICAN-CITY');
     assert.equal(vat.left, '', 'Holy See: no K -> no amount');
     // USD rows: data-eur = left / usdPerEur (reference rate) for ordering
@@ -390,11 +395,21 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
     // profile recomputes. Spouse + child (3 bedrooms): C 2, D = 4629 x 1.14 = 5277.06, T 1055.412, G 2323.08 (live copy 01.12.2026),
     // F = T + 0.5 x 1267.668 = 1689.246, S = 5910.894; after rent 3587.814; minus family-4 budget 3602.92 -> -15.106
     await p.getByTestId('cities-profile-family').selectOption('2');
-    assert.deepEqual(await row('AT-VIENNA'), { S: '5910.89', G: '2323.08', living: '3602.92', left: '-15.11', after: '3587.81' });
+    // 2026-12: G = recommended 3-bedroom rent 2334.02; F = T + 0.5 x (G − T); living = 1756.43 × household scale f(2 adults, 1 child) = 2.08 → 3653.37
+    assert.deepEqual(await row('AT-VIENNA'), { S: '5916.36', G: '2334.02', living: '3653.37', left: '-71.03', after: '3582.34' });
     // A2-R5 65%, alone: D 5014.75, T 1002.95, F = 1002.95 + 0.5 x 179.93 = 1092.915, S 5104.715; after 3921.835; left 2895.725
     await p.getByTestId('cities-profile-family').selectOption('0');
     await p.getByTestId('cities-profile-position').selectOption('A2-R5');
-    assert.deepEqual(await row('AT-VIENNA'), { S: '5104.72', G: '1182.88', living: '1026.11', left: '2895.73', after: '3921.84' });
+    assert.deepEqual(await row('AT-VIENNA'), { S: '5176.35', G: '1326.15', living: '1756.43', left: '2093.77', after: '3850.20' });
+    // housing type (2026-12): 2 bedrooms → recommended 2-bedroom rent (Eurostat; Numbeo has none), tiers still hold
+    await p.getByTestId('cities-profile-beds').selectOption('2');
+    const RT = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/market/runtime.json'), 'utf8'));
+    assert.equal((await row('AT-VIENNA')).G, RT['AT-VIENNA'].metrics.rent_2br.recommendedValue);
+    const sortBefore = await p.getByTestId('cities-sort').inputValue();
+    await p.getByTestId('cities-sort').selectOption('left-desc');
+    checkTiers(await tiers(), 'desc');
+    await p.getByTestId('cities-sort').selectOption(sortBefore);
+    await p.getByTestId('cities-profile-beds').selectOption('1');
     // only-selected filter
     for (const i of [0, 5, 9]) await table.locator('tbody tr').nth(i).locator('input[type=checkbox]').check();
     await p.getByTestId('cities-only-selected').check();

@@ -1,0 +1,613 @@
+{
+ "generatedAt": "2026-12-03T00:00:00Z",
+ "date": "2026-12-03",
+ "cities": 80,
+ "citiesWithAnyValue": 76,
+ "coverage": {
+  "budget_ex_rent_1a": {
+   "cities": 63,
+   "of": 80
+  },
+  "budget_ex_rent_1a1c": {
+   "cities": 63,
+   "of": 80
+  },
+  "budget_ex_rent_2a": {
+   "cities": 63,
+   "of": 80
+  },
+  "budget_ex_rent_2a1c": {
+   "cities": 63,
+   "of": 80
+  },
+  "budget_ex_rent_2a2c": {
+   "cities": 63,
+   "of": 80
+  },
+  "cc_ex_rent": {
+   "cities": 65,
+   "of": 80
+  },
+  "cc_total": {
+   "cities": 26,
+   "of": 80
+  },
+  "electricity_kwh": {
+   "cities": 44,
+   "of": 80
+  },
+  "fx_AUD_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_BRL_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_CAD_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_CHF_per_EUR": {
+   "cities": 2,
+   "of": 80
+  },
+  "fx_CNY_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_CZK_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_DKK_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_GBP_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_HUF_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_IDR_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_ILS_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_INR_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_JPY_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_KRW_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_MXN_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_MYR_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_NOK_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_PLN_per_EUR": {
+   "cities": 2,
+   "of": 80
+  },
+  "fx_RON_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_SEK_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "fx_TRY_per_EUR": {
+   "cities": 3,
+   "of": 80
+  },
+  "fx_USD_per_EUR": {
+   "cities": 3,
+   "of": 80
+  },
+  "fx_ZAR_per_EUR": {
+   "cities": 1,
+   "of": 80
+  },
+  "gas_kwh": {
+   "cities": 36,
+   "of": 80
+  },
+  "gas_m3": {
+   "cities": 1,
+   "of": 80
+  },
+  "gas_mcf": {
+   "cities": 2,
+   "of": 80
+  },
+  "idx_rent_change": {
+   "cities": 1,
+   "of": 80
+  },
+  "rent_1br": {
+   "cities": 30,
+   "of": 80
+  },
+  "rent_2br": {
+   "cities": 30,
+   "of": 80
+  },
+  "rent_3br": {
+   "cities": 30,
+   "of": 80
+  },
+  "rent_per_m2": {
+   "cities": 1,
+   "of": 80
+  },
+  "transport_monthly": {
+   "cities": 4,
+   "of": 80
+  },
+  "transport_single": {
+   "cities": 12,
+   "of": 80
+  }
+ },
+ "confidence": {
+  "budget_ex_rent_1a": {
+   "high": 0,
+   "medium": 63,
+   "low": 0,
+   "insufficient": 0
+  },
+  "budget_ex_rent_1a1c": {
+   "high": 0,
+   "medium": 63,
+   "low": 0,
+   "insufficient": 0
+  },
+  "budget_ex_rent_2a": {
+   "high": 0,
+   "medium": 63,
+   "low": 0,
+   "insufficient": 0
+  },
+  "budget_ex_rent_2a1c": {
+   "high": 0,
+   "medium": 63,
+   "low": 0,
+   "insufficient": 0
+  },
+  "budget_ex_rent_2a2c": {
+   "high": 0,
+   "medium": 63,
+   "low": 0,
+   "insufficient": 0
+  },
+  "cc_ex_rent": {
+   "high": 0,
+   "medium": 63,
+   "low": 2,
+   "insufficient": 0
+  },
+  "cc_total": {
+   "high": 0,
+   "medium": 25,
+   "low": 1,
+   "insufficient": 0
+  },
+  "electricity_kwh": {
+   "high": 0,
+   "medium": 1,
+   "low": 43,
+   "insufficient": 0
+  },
+  "fx_AUD_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_BRL_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_CAD_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_CHF_per_EUR": {
+   "high": 2,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_CNY_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_CZK_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_DKK_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_GBP_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_HUF_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_IDR_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_ILS_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_INR_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_JPY_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_KRW_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_MXN_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_MYR_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_NOK_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_PLN_per_EUR": {
+   "high": 2,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_RON_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_SEK_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_TRY_per_EUR": {
+   "high": 3,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_USD_per_EUR": {
+   "high": 3,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "fx_ZAR_per_EUR": {
+   "high": 1,
+   "medium": 0,
+   "low": 0,
+   "insufficient": 0
+  },
+  "gas_kwh": {
+   "high": 0,
+   "medium": 0,
+   "low": 36,
+   "insufficient": 0
+  },
+  "gas_m3": {
+   "high": 0,
+   "medium": 0,
+   "low": 1,
+   "insufficient": 0
+  },
+  "gas_mcf": {
+   "high": 0,
+   "medium": 1,
+   "low": 1,
+   "insufficient": 0
+  },
+  "idx_rent_change": {
+   "high": 0,
+   "medium": 0,
+   "low": 1,
+   "insufficient": 0
+  },
+  "rent_1br": {
+   "high": 0,
+   "medium": 30,
+   "low": 0,
+   "insufficient": 0
+  },
+  "rent_2br": {
+   "high": 0,
+   "medium": 30,
+   "low": 0,
+   "insufficient": 0
+  },
+  "rent_3br": {
+   "high": 0,
+   "medium": 30,
+   "low": 0,
+   "insufficient": 0
+  },
+  "rent_per_m2": {
+   "high": 0,
+   "medium": 0,
+   "low": 1,
+   "insufficient": 0
+  },
+  "transport_monthly": {
+   "high": 0,
+   "medium": 4,
+   "low": 0,
+   "insufficient": 0
+  },
+  "transport_single": {
+   "high": 0,
+   "medium": 12,
+   "low": 0,
+   "insufficient": 0
+  }
+ },
+ "stale": {
+  "budget_ex_rent_1a": 0,
+  "budget_ex_rent_1a1c": 0,
+  "budget_ex_rent_2a": 0,
+  "budget_ex_rent_2a1c": 0,
+  "budget_ex_rent_2a2c": 0,
+  "cc_ex_rent": 0,
+  "cc_total": 1,
+  "electricity_kwh": 0,
+  "fx_AUD_per_EUR": 0,
+  "fx_BRL_per_EUR": 0,
+  "fx_CAD_per_EUR": 0,
+  "fx_CHF_per_EUR": 0,
+  "fx_CNY_per_EUR": 0,
+  "fx_CZK_per_EUR": 0,
+  "fx_DKK_per_EUR": 0,
+  "fx_GBP_per_EUR": 0,
+  "fx_HUF_per_EUR": 0,
+  "fx_IDR_per_EUR": 0,
+  "fx_ILS_per_EUR": 0,
+  "fx_INR_per_EUR": 0,
+  "fx_JPY_per_EUR": 0,
+  "fx_KRW_per_EUR": 0,
+  "fx_MXN_per_EUR": 0,
+  "fx_MYR_per_EUR": 0,
+  "fx_NOK_per_EUR": 0,
+  "fx_PLN_per_EUR": 0,
+  "fx_RON_per_EUR": 0,
+  "fx_SEK_per_EUR": 0,
+  "fx_TRY_per_EUR": 0,
+  "fx_USD_per_EUR": 0,
+  "fx_ZAR_per_EUR": 0,
+  "gas_kwh": 2,
+  "gas_m3": 0,
+  "gas_mcf": 0,
+  "idx_rent_change": 0,
+  "rent_1br": 0,
+  "rent_2br": 0,
+  "rent_3br": 0,
+  "rent_per_m2": 0,
+  "transport_monthly": 0,
+  "transport_single": 0
+ },
+ "sourceDisagreement": {},
+ "vsNumbeo": {
+  "note": "Percentage difference official/Numbeo − 1 (×100), computed locally from the runtime Numbeo copies; Numbeo values are not stored (licence).",
+  "rent_1br_vs_centre_1br": {
+   "n": 30,
+   "median": 9.5,
+   "p25": -0.1,
+   "p75": 28.3,
+   "within35": 24,
+   "within75": 28
+  },
+  "budget_1a_vs_single_x_calibration": {
+   "n": 32,
+   "median": 0.6,
+   "p25": -4.8,
+   "p75": 5.9,
+   "within35": 30,
+   "within75": 31
+  },
+  "perCity": {
+   "AT-VIENNA": {
+    "rent_1br": 12,
+    "budget_1a": 0
+   },
+   "BE-BRUSSELS": {
+    "rent_1br": -3,
+    "budget_1a": -2
+   },
+   "BG-SOFIA": {
+    "rent_1br": 4,
+    "budget_1a": -5
+   },
+   "DE-BERLIN": {
+    "rent_1br": 9,
+    "budget_1a": -8
+   },
+   "DK-COPENHAGEN": {
+    "rent_1br": 0,
+    "budget_1a": 1
+   },
+   "GB-LONDON": {
+    "rent_1br": -9,
+    "budget_1a": -20
+   },
+   "ES-MADRID": {
+    "rent_1br": -3,
+    "budget_1a": 6
+   },
+   "EE-TALLINN": {
+    "rent_1br": 5,
+    "budget_1a": -5
+   },
+   "TR-ANKARA": {
+    "rent_1br": 28,
+    "budget_1a": 8
+   },
+   "IE-DUBLIN": {
+    "rent_1br": -1,
+    "budget_1a": -3
+   },
+   "IT-ROME": {
+    "rent_1br": 12,
+    "budget_1a": 5
+   },
+   "CY-NICOSIA": {
+    "rent_1br": 9,
+    "budget_1a": 1
+   },
+   "LV-RIGA": {
+    "rent_1br": 59,
+    "budget_1a": -1
+   },
+   "LT-VILNIUS": {
+    "rent_1br": 20,
+    "budget_1a": 11
+   },
+   "MD-CHISINAU": {
+    "budget_1a": 73
+   },
+   "NL-THE-HAGUE": {
+    "rent_1br": 33,
+    "budget_1a": 3
+   },
+   "NO-OSLO": {
+    "rent_1br": 28,
+    "budget_1a": -15
+   },
+   "PL-WARSAW": {
+    "rent_1br": -16,
+    "budget_1a": 0
+   },
+   "PT-LISBON": {
+    "rent_1br": 4,
+    "budget_1a": 11
+   },
+   "RO-BUCHAREST": {
+    "rent_1br": 47,
+    "budget_1a": 14
+   },
+   "GR-ATHENS": {
+    "rent_1br": 92,
+    "budget_1a": 6
+   },
+   "FR-PARIS": {
+    "rent_1br": 10,
+    "budget_1a": -5
+   },
+   "SK-BRATISLAVA": {
+    "rent_1br": 7,
+    "budget_1a": -5
+   },
+   "SI-LJUBLJANA": {
+    "rent_1br": 3,
+    "budget_1a": 0
+   },
+   "HU-BUDAPEST": {
+    "rent_1br": 44,
+    "budget_1a": 6
+   },
+   "SE-STOCKHOLM": {
+    "rent_1br": 56,
+    "budget_1a": -4
+   },
+   "CH-BERN": {
+    "rent_1br": -6,
+    "budget_1a": -6
+   },
+   "CH-GENEVA": {
+    "rent_1br": -1
+   },
+   "CZ-PRAGUE": {
+    "rent_1br": 27,
+    "budget_1a": 5
+   },
+   "FI-HELSINKI": {
+    "rent_1br": 0,
+    "budget_1a": 5
+   },
+   "HR-ZAGREB": {
+    "rent_1br": 83,
+    "budget_1a": 1
+   },
+   "AU-CANBERRA": {
+    "budget_1a": -6
+   },
+   "AZ-BAKU": {
+    "budget_1a": 107
+   }
+  }
+ }
+}

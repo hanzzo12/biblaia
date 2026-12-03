@@ -1,192 +1,186 @@
-// Consolidated database plumbing (contract §4–§5): schema + traceability validator, consolidate.mjs (refuses to overwrite
-// on incomplete/suspicious results), latestToMarketData (MarketData v2 + per-metric details). SYNTHETIC observations only.
+// Consolidated database (contract §2–§5, methodology.json): schema + traceability, licence boundary, rent indexing,
+// HBS × CC living cost, ECB conversion, refusal to overwrite on bad runs, determinism. Real repo sources + SYNTHETIC edge cases.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, existsSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { validateLatest, validateSchema, validateObservationFile } from '../../scripts/market/validate.mjs';
-import { consolidate, writeResult, DEFAULT_METHODOLOGY, missionLocations } from '../../scripts/market/consolidate.mjs';
-import { latestToMarketData, LATEST_METRIC_MAP } from '../../src/providers/latest.js';
+import { consolidate, writeResult, loadObservationFiles, missionLocations, EURO_OR_PEGGED } from '../../scripts/market/consolidate.mjs';
+import { runtimeView, latestToMarketData } from '../../src/providers/latest.js';
 import { validateMarketData } from '../../src/providers/market-contract.js';
 import schema from '../../src/data/market/schema.json' with { type: 'json' };
+import methodology from '../../src/data/market/methodology.json' with { type: 'json' };
+import sources from '../../src/data/market/sources.json' with { type: 'json' };
+import normative from '../../src/data/normative-data.json' with { type: 'json' };
+import committedLatest from '../../src/data/market/latest.json' with { type: 'json' };
+import committedRuntime from '../../src/data/market/runtime.json' with { type: 'json' };
 
-const URL1 = 'https://example.org/synthetic/a';
-const obs = (o) => ({ sourceGeo: null, geoMatch: 'exact', unit: 'month', stat: 'average', n: null, range: { low: null, high: null, type: null }, url: URL1, ...o });
-const file = (sourceId, retrievedAt, observations) => ({ file: `src/data/market/sources/${sourceId}/${retrievedAt}.json`, data: { sourceId, retrievedAt, script: 'synthetic', observations } });
-const LOCS = new Map([['AT-VIENNA', { currency: 'EUR', city: 'Vienna' }], ['US-NEW-YORK', { currency: 'USD', city: 'New York' }], ['IT-ROME', { currency: 'EUR', city: 'Rome' }]]);
-const FX = file('ecb-exr', '2026-12-02', [
-  obs({ locationId: null, geoMatch: null, metric: 'fx_USD_per_EUR', value: '1.25', currency: 'USD', unit: 'rate', referencePeriod: '2026-11' }),
-  obs({ locationId: null, geoMatch: null, metric: 'fx_USD_per_EUR', value: '1.10', currency: 'USD', unit: 'rate', referencePeriod: '2026-10' }),
-]);
-function baseFiles() {
-  return [
-    FX,
-    file('src-a', '2026-12-01', [
-      obs({ locationId: 'AT-VIENNA', metric: 'rent_centre_1br', value: '1000', currency: 'EUR', referencePeriod: '2026-11', range: { low: '800', high: '1300', type: 'published-min-max' } }),
-      obs({ locationId: 'AT-VIENNA', metric: 'rent_centre_1br', value: '900', currency: 'EUR', referencePeriod: '2025-11' }),
-      obs({ locationId: 'US-NEW-YORK', metric: 'rent_centre_1br', value: '3000', currency: 'EUR', referencePeriod: '2026-11' }),
-      obs({ locationId: 'AT-VIENNA', metric: 'idx_col_ex_rent', value: '65.4', currency: null, unit: 'index', stat: 'index', base: 'New York=100', referencePeriod: '2026' }),
-      obs({ locationId: 'IT-ROME', metric: 'internet', value: null, currency: 'EUR', referencePeriod: null }),
-    ]),
-    file('src-b', '2026-12-02', [
-      obs({ locationId: 'AT-VIENNA', metric: 'rent_centre_1br', value: '1100', currency: 'EUR', referencePeriod: '2026-10' }),
-      obs({ locationId: 'IT-ROME', metric: 'rent_centre_1br', value: '1200', currency: 'EUR', referencePeriod: '2024', geoMatch: 'country' }),
-      obs({ locationId: 'XX-NOWHERE', metric: 'rent_centre_1br', value: '1', currency: 'EUR', referencePeriod: '2026' }),
-    ]),
-  ];
-}
+const ROOT = path.resolve(import.meta.dirname, '../..');
+const DATE = committedLatest._meta.date;
+const files = loadObservationFiles(path.join(ROOT, 'src/data/market/sources'));
+const locations = missionLocations(normative);
+const run = (over = {}) => consolidate({ files, methodology, sources, locations, date: DATE, ...over });
+const real = run();
+const M = (loc, metric) => real.latest[loc]?.metrics?.[metric];
 
-test('schema: valid record passes; 0 instead of null, missing fields and unknown fields fail', () => {
-  const m = { recommendedValue: '1180.00', currency: 'EUR', unit: 'month', range: { low: null, high: null, type: null }, confidence: 'medium', confidenceReason: 'x', method: 'y',
-    referencePeriod: '2026-11', retrievedAt: '2026-12-01', sourceValues: [{ sourceId: 's', value: '1180.00', currency: 'EUR', referencePeriod: '2026-11', retrievedAt: '2026-12-01', url: URL1, geoMatch: 'exact', stat: 'average', n: null }],
-    sourceDisagreementPercent: null, estimated: false, fallback: false, fallbackFrom: null, warnings: [] };
-  assert.deepEqual(validateSchema(schema, { 'AT-VIENNA': { currency: 'EUR', metrics: { rent_centre_1br: m } } }), []);
-  assert.ok(validateSchema(schema, { 'AT-VIENNA': { currency: 'EUR', metrics: { rent_centre_1br: { ...m, recommendedValue: '0' } } } }).some((e) => e.includes('recommendedValue')));
-  assert.ok(validateSchema(schema, { 'AT-VIENNA': { currency: 'EUR', metrics: { rent_centre_1br: { ...m, confidence: 'great' } } } }).length > 0);
-  assert.ok(validateSchema(schema, { 'AT-VIENNA': { currency: 'EUR', metrics: { rent_centre_1br: { ...m, extra: 1 } } } }).some((e) => e.includes('unknown_field')));
-  const { confidence, ...noConf } = m; void confidence;
-  assert.ok(validateSchema(schema, { 'AT-VIENNA': { currency: 'EUR', metrics: { x: noConf } } }).some((e) => e.endsWith('confidence: missing')));
-  assert.ok(validateSchema(schema, { 'at-vienna': { currency: 'EUR', metrics: {} } }).length > 0, 'locationId pattern');
+test('committed latest.json / runtime.json are exactly what consolidate produces for their --date (deterministic, commit-ready)', () => {
+  assert.equal(real.ok, true, real.reasons.join());
+  assert.deepEqual(JSON.parse(JSON.stringify(real.latest)), committedLatest);
+  assert.deepEqual(JSON.parse(JSON.stringify(runtimeView(real.latest))), committedRuntime);
+  assert.deepEqual(JSON.parse(JSON.stringify(run().latest)), committedLatest, 'same input → same output');
+  assert.equal(committedLatest._meta.generatedAt, `${DATE}T00:00:00Z`);
 });
 
-test('traceability: value without sourceId+url, value with "insufficient", null without "insufficient", fallback without origin → errors', () => {
-  const base = (o) => ({ 'AT-VIENNA': { currency: 'EUR', metrics: { rent_centre_1br: { recommendedValue: '1000', currency: 'EUR', unit: 'month', range: { low: null, high: null, type: null }, confidence: 'medium', confidenceReason: '', method: '', referencePeriod: null, retrievedAt: null, sourceValues: [], sourceDisagreementPercent: null, estimated: false, fallback: false, fallbackFrom: null, warnings: [], ...o } } } });
-  assert.match(validateLatest(base({})).errors.join(), /without a traceable sourceValue/);
-  assert.match(validateLatest(base({ recommendedValue: null })).errors.join(), /requires confidence "insufficient"/);
-  assert.match(validateLatest(base({ confidence: 'insufficient' })).errors.join(), /requires recommendedValue null/);
-  assert.match(validateLatest(base({ recommendedValue: null, confidence: 'insufficient', fallback: true })).errors.join(), /fallback without fallbackFrom/);
-  assert.equal(validateLatest(base({ recommendedValue: null, confidence: 'insufficient' })).ok, true);
+test('schema + traceability: every recommendedValue has ≥ 1 sourceValue with sourceId + url; no zeros; confidence enum', () => {
+  for (const l of [committedLatest, committedRuntime]) {
+    const v = validateLatest(l);
+    assert.equal(v.ok, true, v.errors.slice(0, 5).join('\n'));
+    assert.ok(v.stats.withValue > 300);
+  }
+  const bad = structuredClone(committedLatest);
+  const loc = Object.keys(bad).find((k) => k !== '_meta');
+  const m = Object.values(bad[loc].metrics)[0];
+  m.sourceValues = [];
+  assert.match(validateLatest(bad).errors.join(), /without a traceable sourceValue/);
+  m.recommendedValue = '0';
+  assert.ok(validateSchema(schema, bad).some((e) => e.includes('recommendedValue')));
 });
 
-test('observation files (§2): decimal strings, null for missing (never "0"), url + referencePeriod required', () => {
-  assert.equal(validateObservationFile(FX.data).ok, true);
-  assert.equal(validateObservationFile({ sourceId: 'x', kind: 'audit' }).skipped, true);
-  const bad = validateObservationFile({ sourceId: 'x', retrievedAt: '2026-12-02', observations: [obs({ locationId: 'AT-VIENNA', metric: 'rent_1br', value: '0', currency: 'EUR', referencePeriod: '2024' }), obs({ locationId: 'AT-VIENNA', metric: 'rent_1br', value: 1000, currency: 'EUR', referencePeriod: '2024', url: '' })] });
-  assert.match(bad.errors.join(), /value: zero/);
-  assert.match(bad.errors.join(), /not a decimal string/);
-  assert.match(bad.errors.join(), /url: missing/);
+test('licence boundary: only redistributionAllowed=true sources in latest.json (no Numbeo, no ICSC, no OECD); quality report has % only', () => {
+  const allowed = new Set(Object.entries(sources.sources).filter(([, s]) => s.redistributionAllowed === true).map(([k]) => k));
+  for (const id of committedLatest._meta.sources) assert.ok(allowed.has(id), id);
+  const text = JSON.stringify(committedLatest);
+  assert.doesNotMatch(text, /"sourceId":"numbeo/);
+  assert.ok(real.changes.skippedSources.some((s) => s.sourceId === 'numbeo-audit'), 'numbeo-derived audit file not consolidated');
+  const q = JSON.parse(readFileSync(path.join(ROOT, 'src/data/market/quality-report.json'), 'utf8'));
+  assert.ok(q.vsNumbeo.rent_1br_vs_centre_1br.n >= 25);
+  for (const row of Object.values(q.vsNumbeo.perCity)) for (const v of Object.values(row)) assert.equal(typeof v, 'number', 'percentages only');
 });
 
-test('consolidate: latest value per source, median across sources, FX via ECB (latest period), geo preference, traceable output', () => {
-  const r = consolidate({ files: baseFiles(), locations: LOCS, date: '2026-12-03', generatedAt: '2026-12-03T00:00:00Z' });
-  assert.equal(r.ok, true, r.reasons.join());
-  assert.equal(validateLatest(r.latest).ok, true, validateLatest(r.latest).errors.join());
-  const v = r.latest['AT-VIENNA'].metrics.rent_centre_1br;
-  assert.equal(v.recommendedValue, '1050.00', 'median(1000 [2026-11, src-a latest], 1100 [src-b])');
-  assert.deepEqual(v.sourceValues.map((s) => [s.sourceId, s.value, s.url]), [['src-a', '1000.00', URL1], ['src-b', '1100.00', URL1]]);
-  assert.equal(v.sourceDisagreementPercent, '9.5');
-  assert.equal(v.confidence, 'high');
-  assert.deepEqual(v.range, { low: null, high: null, type: null }, 'multi-source → no published range');
-  assert.equal(v.referencePeriod, '2026-11');
-  assert.match(v.method, /^\[placeholder\]/);
-  const ny = r.latest['US-NEW-YORK'].metrics.rent_centre_1br;
-  assert.equal(ny.recommendedValue, '3750.00', '3000 EUR × 1.25 (Nov rate, not Oct)');
-  assert.equal(ny.sourceValues[0].originalCurrency, 'EUR');
-  assert.equal(ny.currency, 'USD');
-  assert.equal(ny.range.type, null);
-  const rome = r.latest['IT-ROME'].metrics.rent_centre_1br;
-  assert.deepEqual([rome.fallback, rome.confidence], [true, 'low'], 'country-level data is a fallback with low confidence');
-  assert.equal(rome.stale, true, 'annual 2024 > 18 months');
-  assert.equal(r.latest['IT-ROME'].metrics.internet, undefined, 'null observation never becomes a value');
-  assert.equal(r.latest['XX-NOWHERE'], undefined, 'only mission locations');
-  assert.equal(r.latest['AT-VIENNA'].metrics.idx_col_ex_rent.recommendedValue, '65.4');
-  assert.equal(r.latest['AT-VIENNA'].metrics.fx_USD_per_EUR, undefined, 'fx only used for conversion');
-  assert.equal(r.latest._meta.methodology.placeholder, true);
-  assert.equal(DEFAULT_METHODOLOGY.placeholder, true);
+test('rent: Eurostat survey (exact, ≤ 2 y) × HICP actual rentals June → latest month; raw survey + index factor kept; non-euro not indexed', () => {
+  const b = M('BE-BRUSSELS', 'rent_1br');
+  const raw = b.sourceValues.find((s) => s.role === 'primary'); const i0 = b.sourceValues.find((s) => s.role === 'index-base'); const i1 = b.sourceValues.find((s) => s.role === 'index-latest');
+  assert.deepEqual([raw.sourceId, raw.referencePeriod, i0.referencePeriod, i0.sourceId], ['eurostat-prc_colc_rents', '2025', '2025-06', 'eurostat-hicp']);
+  assert.equal(b.recommendedValue, (Math.round(Number(raw.value) * Number(i1.value) / Number(i0.value) * 100) / 100).toFixed(2));
+  assert.equal(b.confidence, 'medium', 'official-only → medium');
+  assert.equal(b.referencePeriod, i1.referencePeriod);
+  const lon = M('GB-LONDON', 'rent_1br');
+  assert.ok(!EURO_OR_PEGGED.includes('GB'));
+  assert.ok(lon.warnings.some((w) => w.startsWith('not_indexed')));
+  assert.equal(lon.recommendedValue, `${lon.sourceValues[0].value}.00`);
+  // year-over-year jump warning (methodology: The Hague +29% 2024→2025)
+  assert.ok(M('NL-THE-HAGUE', 'rent_1br').warnings.some((w) => w.startsWith('year_over_year_jump')));
 });
 
-test('consolidate: implausible values (absolute bounds) excluded and counted; too many → refused', () => {
-  const files = baseFiles();
-  files[1].data.observations.push(obs({ locationId: 'IT-ROME', metric: 'rent_outside_1br', value: '250000', currency: 'EUR', referencePeriod: '2026-11' }));
-  const r = consolidate({ files, locations: LOCS, date: '2026-12-03' });
-  assert.equal(r.latest['IT-ROME'].metrics.rent_outside_1br, undefined);
-  assert.ok(r.changes.implausible.some((x) => x.startsWith('IT-ROME.rent_outside_1br')));
-  assert.equal(r.ok, false, 'one implausible of 7 candidates > 5%');
+test('living cost: Belgium HBS 2020 × PPP × HICP × CC_ex_rent / 100 × household scale; Brussels 1a ≈ 1763 EUR (lead hand check)', () => {
+  const b = M('BE-BRUSSELS', 'budget_ex_rent_1a');
+  assert.equal(b.recommendedValue, '1763.48');
+  assert.match(b.method, /354‰/);
+  for (const [hh, f] of Object.entries(methodology.householdScale.compositions)) {
+    const x = M('BE-BRUSSELS', `budget_ex_rent_${hh}`);
+    if (!x) continue;
+    assert.ok(Math.abs(Number(x.recommendedValue) - 1763.48 * Number(f)) < 0.02, hh);
+  }
+  // capital-copy coefficients (Geneva = Bern, San Francisco = Washington) are not used for budgets
+  assert.equal(M('CH-GENEVA', 'budget_ex_rent_1a'), undefined);
+  assert.equal(M('US-SAN-FRANCISCO', 'budget_ex_rent_1a'), undefined);
+  assert.equal(M('CH-GENEVA', 'cc_ex_rent').fallback, true);
+  // outside-EU series excludes housing → flagged; London uses the 2026 ext coefficient (tot is 2019)
+  assert.ok(M('GB-LONDON', 'budget_ex_rent_1a').warnings.includes('cc_outside_eu_excludes_housing'));
+});
+
+test('ECB conversion: USD cities use the monthly average of the CC reference month; result is EUR value × rate', () => {
+  const w = M('US-WASHINGTON', 'budget_ex_rent_1a');
+  assert.equal(w.currency, 'USD');
+  const fx = w.sourceValues.find((s) => s.role === 'fx');
+  assert.deepEqual([fx.sourceId, fx.referencePeriod], ['ecb-exr', '2026-07']);
+  const cc = Number(w.sourceValues.find((s) => s.role === 'primary').value);
+  const be = Number(M('BE-BRUSSELS', 'budget_ex_rent_1a').recommendedValue);
+  assert.ok(Math.abs(Number(w.recommendedValue) - be * cc / 100 * Number(fx.value)) < 0.05);
+  // pass-through in a foreign currency converted with the daily reference rate
+  const t = M('GB-LONDON', 'transport_single');
+  assert.equal(t.currency, 'EUR');
+  assert.ok(t.sourceValues.some((s) => s.role === 'fx' && s.sourceId === 'ecb-exr'));
+  // no ECB rate → kept in the original currency, flagged (Astana BNS rent per m² in KZT, information only)
+  const a = M('KZ-ASTANA', 'rent_per_m2');
+  assert.deepEqual([a.currency, a.confidence], ['KZT', 'low']);
+});
+
+test('identification: city-mapping.json lists sourceGeo + geoMatch per source; country/region data never marked exact', () => {
+  const cm = real.cityMapping;
+  assert.ok(cm['BE-BRUSSELS']['eurostat-prc_colc_rents'].some((x) => x.geoMatch === 'exact'));
+  assert.ok(cm['AT-VIENNA']['eurostat-hicp'].every((x) => x.geoMatch === 'country'));
+  assert.equal(M('US-NEW-YORK', 'electricity_kwh')?.confidence ?? 'low', 'low', 'region-level → low');
+  assert.equal(M('AT-VIENNA', 'electricity_kwh').confidence, 'low', 'country-level → low');
+});
+
+/* ------------------------------------------------------------ synthetic: anomaly detection, incomplete data, refusal */
+const obs = (o) => ({ sourceGeo: 'x', geoMatch: 'exact', unit: 'month', stat: 'average', n: null, range: { low: null, high: null, type: null }, url: 'https://example.org/synthetic', currency: 'EUR', ...o });
+const rentFile = (vals, extra = []) => ({ file: 'synthetic/rents.json', data: { sourceId: 'eurostat-prc_colc_rents', retrievedAt: '2026-12-02', observations: [...Object.entries(vals).map(([loc, v]) => obs({ locationId: loc, metric: 'rent_1br', value: v, referencePeriod: '2025' })), ...extra] } });
+const LOC2 = new Map([['AT-VIENNA', { currency: 'EUR', city: 'Vienna', country: 'AT' }], ['DE-BERLIN', { currency: 'EUR', city: 'Berlin', country: 'DE' }], ['FR-PARIS', { currency: 'EUR', city: 'Paris', country: 'FR' }]]);
+const synth = (f, over = {}) => consolidate({ files: f, methodology, sources, locations: LOC2, date: '2026-12-03', ...over });
+
+test('anomaly detection: implausible values (absolute bounds) are excluded; too many → refused', () => {
+  const r = synth([rentFile({ 'AT-VIENNA': '1200', 'DE-BERLIN': '1300', 'FR-PARIS': '95000' })]);
+  assert.equal(r.latest['FR-PARIS'], undefined);
+  assert.ok(r.changes.implausible.includes('FR-PARIS.rent_1br:bounds'));
+  assert.equal(r.ok, false);
   assert.match(r.reasons.join(), /implausible share/);
 });
 
-test('consolidate: refuses to overwrite the last valid latest.json on coverage drop; writes only changes/<date>.json', () => {
+test('incomplete data: missing (null) observations never become values; unknown / non-redistributable sources are skipped', () => {
+  const r = synth([
+    rentFile({ 'AT-VIENNA': '1200' }, [obs({ locationId: 'DE-BERLIN', metric: 'rent_1br', value: null, referencePeriod: '2025' })]),
+    { file: 'synthetic/numbeo.json', data: { sourceId: 'numbeo', retrievedAt: '2026-12-02', observations: [obs({ locationId: 'DE-BERLIN', metric: 'rent_1br', value: '999', referencePeriod: '2026' })] } },
+    { file: 'synthetic/x.json', data: { sourceId: 'unknown-src', retrievedAt: '2026-12-02', observations: [] } },
+    { file: 'synthetic/bad.json', error: 'invalid JSON: Unexpected token' },
+  ]);
+  assert.equal(r.latest['DE-BERLIN'], undefined);
+  assert.deepEqual(r.changes.skippedSources.map((s) => s.sourceId).sort(), ['numbeo', 'unknown-src']);
+  assert.equal(r.changes.failedSources.length, 1);
+  assert.equal(r.latest['AT-VIENNA'].metrics.rent_1br.recommendedValue, '1200.00');
+  assert.ok(r.latest['AT-VIENNA'].metrics.rent_1br.warnings.some((w) => w.startsWith('not_indexed')), 'no HICP in this synthetic run');
+  // survey older than eurostatRentMaxAgeYears → not used
+  const old = synth([{ file: 's', data: { sourceId: 'eurostat-prc_colc_rents', retrievedAt: '2026-12-02', observations: [obs({ locationId: 'AT-VIENNA', metric: 'rent_1br', value: '900', referencePeriod: '2022' })] } }]);
+  assert.equal(old.latest['AT-VIENNA'], undefined);
+});
+
+test('refusal: coverage drop vs the previous latest.json → only changes/<date>.json is written; history check flags big jumps', () => {
   const dir = mkdtempSync(path.join(tmpdir(), 'mkt-'));
-  const first = consolidate({ files: baseFiles(), locations: LOCS, date: '2026-12-03' });
-  assert.deepEqual(writeResult(first, dir, '2026-12-03').written, ['latest', 'history', 'changes']);
+  const first = synth([rentFile({ 'AT-VIENNA': '1200', 'DE-BERLIN': '1300', 'FR-PARIS': '1500' })]);
+  assert.equal(first.ok, true, first.reasons.join());
+  assert.deepEqual(writeResult(first, dir, '2026-12-03').written.slice(0, 4), ['latest', 'runtime', 'history', 'changes']);
   const good = readFileSync(path.join(dir, 'latest.json'), 'utf8');
-  assert.equal(readFileSync(path.join(dir, 'history', '2026-12-03.json'), 'utf8'), good);
-  // next run: one source failed (invalid JSON) → most values disappear
-  const files = [FX, { file: 'src/data/market/sources/src-a/x.json', error: 'invalid JSON: Unexpected token' }, baseFiles()[2]];
-  const r = consolidate({ files, locations: LOCS, date: '2026-12-04', previous: JSON.parse(good) });
-  assert.equal(r.ok, false);
-  assert.match(r.reasons.join(), /coverage drop/);
-  assert.deepEqual(writeResult(r, dir, '2026-12-04').written, ['changes']);
+  const second = synth([rentFile({ 'AT-VIENNA': '1200' })], { previous: JSON.parse(good), date: '2026-12-04' });
+  assert.equal(second.ok, false);
+  assert.match(second.reasons.join(), /coverage drop/);
+  assert.deepEqual(writeResult(second, dir, '2026-12-04').written, ['changes']);
   assert.equal(readFileSync(path.join(dir, 'latest.json'), 'utf8'), good, 'last valid latest.json untouched');
   assert.ok(!existsSync(path.join(dir, 'history', '2026-12-04.json')));
   const ch = JSON.parse(readFileSync(path.join(dir, 'changes', '2026-12-04.json'), 'utf8'));
   assert.equal(ch.refused, true);
-  assert.deepEqual(ch.failedSources, [{ file: 'src/data/market/sources/src-a/x.json', sourceId: null, error: 'invalid JSON: Unexpected token' }]);
-  assert.ok(ch.removedMetrics.includes('AT-VIENNA.idx_col_ex_rent'));
+  assert.deepEqual(ch.removedMetrics.sort(), ['DE-BERLIN.rent_1br', 'FR-PARIS.rent_1br']);
+  const jump = synth([rentFile({ 'AT-VIENNA': '3000', 'DE-BERLIN': '1300', 'FR-PARIS': '1500' })], { previous: JSON.parse(good), date: '2026-12-04' });
+  assert.ok(jump.changes.implausible.some((x) => x.startsWith('AT-VIENNA.rent_1br:history')));
+  assert.equal(jump.latest['AT-VIENNA'].metrics.rent_1br.confidence, 'low');
+  assert.deepEqual(jump.changes.significantChanges.map((x) => x.locationId), ['AT-VIENNA']);
 });
 
-test('consolidate: change report lists updated cities and significant changes; methodology.json overrides placeholder rules', () => {
-  const prev = consolidate({ files: baseFiles(), locations: LOCS, date: '2026-12-03' }).latest;
-  const files = baseFiles();
-  files[2].data.observations[0].value = '1400'; // src-b Vienna 1100 → 1400 ⇒ median 1200 (+14%)
-  const r = consolidate({ files, locations: LOCS, date: '2026-12-04', previous: prev, methodology: { version: 'test-1', placeholder: false, significantChangePercent: 5 } });
-  assert.equal(r.ok, true, r.reasons.join());
-  assert.deepEqual(r.changes.citiesUpdated, ['AT-VIENNA']);
-  assert.deepEqual(r.changes.significantChanges.map((x) => [x.locationId, x.metric, x.from, x.to]), [['AT-VIENNA', 'rent_centre_1br', '1050.00', '1200.00']]);
-  assert.deepEqual(r.latest._meta.methodology, { version: 'test-1', placeholder: false });
-  assert.doesNotMatch(r.latest['AT-VIENNA'].metrics.rent_centre_1br.method, /placeholder/);
+test('observation files (§2): decimal strings, null for missing (never "0"), url + referencePeriod required; geoMatch "region" allowed', () => {
+  assert.equal(validateObservationFile({ sourceId: 'x', retrievedAt: '2026-12-02', observations: [obs({ locationId: 'US-NEW-YORK', metric: 'electricity_kwh', value: '0.28', geoMatch: 'region', referencePeriod: '2026-09' })] }).ok, true);
+  const bad = validateObservationFile({ sourceId: 'x', retrievedAt: '2026-12-02', observations: [obs({ locationId: 'AT-VIENNA', metric: 'rent_1br', value: '0', referencePeriod: '2024' }), obs({ locationId: 'AT-VIENNA', metric: 'rent_1br', value: 1000, referencePeriod: '2024', url: '' })] });
+  assert.match(bad.errors.join(), /value: zero/);
+  assert.match(bad.errors.join(), /not a decimal string/);
+  assert.match(bad.errors.join(), /url: missing/);
+  for (const f of files) if (f.data) assert.equal(validateObservationFile(f.data).ok, true, `${f.file}: ${validateObservationFile(f.data).errors.slice(0, 3).join('; ')}`);
 });
 
-test('missionLocations: 80 mission cities with funding currency', async () => {
-  const normative = (await import('../../src/data/normative-data.json', { with: { type: 'json' } })).default;
-  const m = missionLocations(normative);
-  assert.equal(m.size, 80);
-  assert.equal(m.get('AT-VIENNA').currency, 'EUR');
-});
-
-test('latestToMarketData: backward-compatible MarketData v2 + metricDetails (confidence, range type, sources, period, fallback)', () => {
-  const { latest } = consolidate({ files: baseFiles(), locations: LOCS, date: '2026-12-03', generatedAt: '2026-12-03T00:00:00Z' });
-  const md = latestToMarketData(latest, 'AT-VIENNA', 'EUR', { now: Date.parse('2026-12-03T00:00:00Z') });
+test('latestToMarketData: official-only MarketData v2 + metricDetails (Brussels, no Numbeo)', () => {
+  const md = latestToMarketData(committedRuntime, 'BE-BRUSSELS', 'EUR', { now: Date.parse(`${DATE}T00:00:00Z`) });
   assert.ok(validateMarketData(md).ok, validateMarketData(md)?.errors?.join());
-  assert.deepEqual(md.rent.items.centre_1br, { average: '1050.00', low: null, high: null });
-  assert.equal(md.rent.items.outside_1br, null, 'missing → null');
-  assert.equal(md.indices.costOfLiving, '65.4');
-  assert.deepEqual(md.rent.provenance, { id: 'consolidated', retrievedAt: '2026-12-01', referencePeriod: '2026-11', frequency: 'monthly' });
-  const d = md.metricDetails.rent_centre_1br;
-  assert.equal(d.confidence, 'high');
-  assert.deepEqual(d.sources.map((s) => s.sourceId), ['src-a', 'src-b']);
-  assert.equal(d.fallback, null);
-  assert.equal(md.fallback, undefined);
-  assert.equal(latestToMarketData(latest, 'AT-VIENNA', 'USD'), null, 'no currency conversion in the adapter');
-  assert.equal(latestToMarketData(latest, 'XX-NOWHERE', 'EUR'), null);
-  // single source with published min–max range → Price.low/high; capital fallback → explicit flags
-  const one = { _meta: latest._meta, 'VA-VATICAN-CITY': { currency: 'EUR', metrics: { rent_centre_1br: { ...latest['AT-VIENNA'].metrics.rent_centre_1br,
-    recommendedValue: '1000.00', range: { low: '800.00', high: '1300.00', type: 'published-min-max' }, sourceValues: [latest['AT-VIENNA'].metrics.rent_centre_1br.sourceValues[0]],
-    confidence: 'low', fallback: true, fallbackFrom: 'IT-ROME' } } } };
-  const vat = latestToMarketData(one, 'VA-VATICAN-CITY', 'EUR', { now: Date.parse('2026-12-03T00:00:00Z') });
-  assert.ok(validateMarketData(vat).ok, validateMarketData(vat)?.errors?.join());
-  assert.deepEqual(vat.rent.items.centre_1br, { average: '1000.00', low: '800.00', high: '1300.00' });
-  assert.equal(vat.resolvedLocation.matchStatus, 'capital-fallback');
-  assert.deepEqual(vat.fallback, { kind: 'capital', fromLocationId: 'IT-ROME', fromCity: 'რომი', blocks: ['rent'] });
-  assert.equal(vat.rent.fallback, true);
-  assert.ok(vat.warnings.some((w) => w.code === 'low_confidence'));
-  assert.ok(vat.warnings.some((w) => w.code === 'range_is_not_confidence_interval'));
-  // annual source older than 18 months → stale block
-  const rome = latestToMarketData(latest, 'IT-ROME', 'EUR', { now: Date.parse('2026-12-03T00:00:00Z') });
-  assert.ok(validateMarketData(rome).ok);
-  assert.equal(rome.rent.status, 'stale');
-  assert.ok(rome.warnings.some((w) => w.code === 'stale_data'));
-  // insufficient → null, never 0
-  const ins = structuredClone(one); Object.assign(ins['VA-VATICAN-CITY'].metrics.rent_centre_1br, { recommendedValue: null, confidence: 'insufficient' });
-  assert.equal(latestToMarketData(ins, 'VA-VATICAN-CITY', 'EUR'), null);
-  for (const k of Object.keys(LATEST_METRIC_MAP)) assert.match(k, /^[a-z0-9_]+$/);
-});
-
-test('validate.mjs CLI-style: a written latest.json from consolidate validates', () => {
-  const dir = mkdtempSync(path.join(tmpdir(), 'mkt-'));
-  mkdirSync(dir, { recursive: true });
-  const r = consolidate({ files: baseFiles(), locations: LOCS, date: '2026-12-03' });
-  writeFileSync(path.join(dir, 'latest.json'), JSON.stringify(r.latest));
-  assert.equal(validateLatest(JSON.parse(readFileSync(path.join(dir, 'latest.json'), 'utf8'))).ok, true);
+  assert.equal(md.rent.recommended.rent_1br.average, M('BE-BRUSSELS', 'rent_1br').recommendedValue);
+  assert.equal(md.budget.single.average, '1763.48');
+  assert.equal(md.metricDetails.budget_ex_rent_1a.confidence, 'medium');
+  assert.equal(latestToMarketData(committedRuntime, 'BE-BRUSSELS', 'USD'), null, 'no currency conversion in the adapter');
 });

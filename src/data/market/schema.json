@@ -14,7 +14,7 @@
   "$defs": {
     "decimalNonZero": {
       "type": "string",
-      "pattern": "^(?!0+(?:\\.0+)?$)(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,8})?$"
+      "pattern": "^(?!0+(?:\\.0+)?$)(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,12})?$"
     },
     "decimalOrNull": {
       "anyOf": [{ "$ref": "#/$defs/decimalNonZero" }, { "type": "null" }]
@@ -44,7 +44,9 @@
         "referencePeriod": { "$ref": "#/$defs/referencePeriodOrNull" },
         "retrievedAt": { "$ref": "#/$defs/date" },
         "url": { "type": "string", "pattern": "^https?://", "maxLength": 2000 },
-        "geoMatch": { "enum": ["exact", "capital", "country"] },
+        "geoMatch": { "enum": ["exact", "capital", "region", "country"] },
+        "role": { "enum": ["primary", "input", "index-base", "index-latest", "previous-year", "fx", "fx-survey-month", "fx-index-month", "cross-check"] },
+        "unit": { "type": "string", "maxLength": 40 },
         "stat": { "enum": ["average", "median", "index", "tariff", "price", "computed"] },
         "n": { "type": ["integer", "null"], "minimum": 0 },
         "sourceGeo": { "type": ["string", "null"], "maxLength": 200 },
@@ -91,7 +93,7 @@
         "city": { "type": "string", "maxLength": 120 },
         "metrics": {
           "type": "object",
-          "patternProperties": { "^[a-z][a-z0-9_]{0,63}$": { "$ref": "#/$defs/metric" } },
+          "patternProperties": { "^[a-z][A-Za-z0-9_]{0,63}$": { "$ref": "#/$defs/metric" } },
           "additionalProperties": false
         }
       },
@@ -111,7 +113,8 @@
         },
         "sources": { "type": "array", "items": { "type": "string" } },
         "coverage": { "type": "object" },
-        "script": { "type": "string" }
+        "script": { "type": "string" },
+        "runtimeView": { "type": "boolean" }
       },
       "additionalProperties": false
     }
