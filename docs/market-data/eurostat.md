@@ -155,46 +155,48 @@ Latest values (rents 2025 EUR/month, 1/2/3-bedroom; CC Brussels=100; energy EUR/
 
 ## 5. Comparison with our current Numbeo values (`src/data/market-live-snapshot.json`, exported 2026-12-01)
 
+> Numbeo-ს აბსოლუტური მნიშვნელობები ამ დოკუმენტიდან ამოღებულია (ლიცენზია — `sources.json`); რჩება მხოლოდ პროცენტული სხვაობა და ფარდობა. სრული ცხრილი ლოკალურად: `node scripts/market/fetch-eurostat.mjs --compare-numbeo`.
+
 Reproduce with `node scripts/market/fetch-eurostat.mjs --compare-numbeo`. For all 30 rent-covered cities, Numbeo values are in EUR (mission currency). Eurostat's rent is from the mid-2025 survey; Numbeo's is late 2026, so there is roughly a 17-month lag.
 
-| locationId | Eurostat rent_1br EUR (year, m²) | Numbeo centre 1br | Δ% vs centre | Numbeo outside 1br | Δ% vs outside |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| AT-VIENNA | 1250 (2025, 70) | 1183 | +5.7 | 835 | +49.7 |
-| BE-BRUSSELS | 1150 (2025, 70) | 1236 | -6.9 | 1038 | +10.8 |
-| BG-SOFIA | 650 (2025, 70) | 690 | -5.8 | 520 | +24.9 |
-| CH-BERN | 1750 (2025, 70) | 1915 | -8.6 | 1438 | +21.7 |
-| CH-GENEVA | 2550 (2025, 70) | 2642 | -3.5 | 2000 | +27.5 |
-| CY-NICOSIA | 750 (2025, 70) | 724 | +3.6 | 619 | +21.2 |
-| CZ-PRAGUE | 1250 (2025, 70) | 1080 | +15.7 | 903 | +38.4 |
-| DE-BERLIN | 1350 (2025, 70) | 1313 | +2.8 | 982 | +37.4 |
-| DK-COPENHAGEN | 1800 (2025, 50) | 1865 | -3.5 | 1417 | +27.1 |
-| EE-TALLINN | 720 (2025, 50) | 724 | -0.5 | 514 | +40.1 |
-| ES-MADRID | 1300 (2025, 50) | 1415 | -8.1 | 1106 | +17.6 |
-| FI-HELSINKI | 1150 (2025, 50) | 1152 | -0.2 | 811 | +41.7 |
-| FR-PARIS | 1550 (2025, 50) | 1447 | +7.1 | 1123 | +38.1 |
-| GB-LONDON | 2350 (2025, 50) | 2631 | -10.7 | 2015 | +16.6 |
-| GR-ATHENS | 1150 (2025, 70) | 654 | +75.8 | 557 | +106.6 |
-| HR-ZAGREB | 1050 (2025, 70) | 803 | +30.7 | 610 | +72.2 |
-| HU-BUDAPEST | 910 (2025, 50) | 730 | +24.7 | 574 | +58.4 |
-| IE-DUBLIN | 2000 (2025, 50) | 2194 | -8.8 | 1949 | +2.6 |
-| IT-ROME | 1300 (2025, 70) | 1213 | +7.1 | 804 | +61.8 |
-| LT-VILNIUS | 830 (2025, 50) | 764 | +8.7 | 569 | +45.8 |
-| LV-RIGA | 870 (2025, 70) | 566 | +53.7 | 361 | +141.3 |
-| NL-THE-HAGUE | 1800 (2025, 70) | 1484 | +21.3 | 1153 | +56.1 |
-| NO-OSLO | 2000 (2025, 70) | 1836 | +9.0 | 1424 | +40.5 |
-| PL-WARSAW | 840 (2025, 50) | 1024 | -18.0 | 822 | +2.2 |
-| PT-LISBON | 1400 (2025, 70) | 1441 | -2.8 | 1079 | +29.8 |
-| RO-BUCHAREST | 670 (2025, 50) | 628 | +6.7 | 423 | +58.6 |
-| SE-STOCKHOLM | 2100 (2025, 70) | 1402 | +49.8 | 941 | +123.1 |
-| SI-LJUBLJANA | 950 (2025, 50) | 1024 | -7.2 | 818 | +16.1 |
-| SK-BRATISLAVA | 910 (2025, 70) | 912 | -0.3 | 704 | +29.3 |
-| TR-ANKARA | 610 (2025, 70) | 671 | -9.1 | 506 | +20.6 |
+| locationId | Eurostat rent_1br EUR (year, m²) | Δ% vs centre | Δ% vs outside |
+| --- | ---: | ---: | ---: |
+| AT-VIENNA | 1250 (2025, 70) | +5.7 | +49.7 |
+| BE-BRUSSELS | 1150 (2025, 70) | -6.9 | +10.8 |
+| BG-SOFIA | 650 (2025, 70) | -5.8 | +24.9 |
+| CH-BERN | 1750 (2025, 70) | -8.6 | +21.7 |
+| CH-GENEVA | 2550 (2025, 70) | -3.5 | +27.5 |
+| CY-NICOSIA | 750 (2025, 70) | +3.6 | +21.2 |
+| CZ-PRAGUE | 1250 (2025, 70) | +15.7 | +38.4 |
+| DE-BERLIN | 1350 (2025, 70) | +2.8 | +37.4 |
+| DK-COPENHAGEN | 1800 (2025, 50) | -3.5 | +27.1 |
+| EE-TALLINN | 720 (2025, 50) | -0.5 | +40.1 |
+| ES-MADRID | 1300 (2025, 50) | -8.1 | +17.6 |
+| FI-HELSINKI | 1150 (2025, 50) | -0.2 | +41.7 |
+| FR-PARIS | 1550 (2025, 50) | +7.1 | +38.1 |
+| GB-LONDON | 2350 (2025, 50) | -10.7 | +16.6 |
+| GR-ATHENS | 1150 (2025, 70) | +75.8 | +106.6 |
+| HR-ZAGREB | 1050 (2025, 70) | +30.7 | +72.2 |
+| HU-BUDAPEST | 910 (2025, 50) | +24.7 | +58.4 |
+| IE-DUBLIN | 2000 (2025, 50) | -8.8 | +2.6 |
+| IT-ROME | 1300 (2025, 70) | +7.1 | +61.8 |
+| LT-VILNIUS | 830 (2025, 50) | +8.7 | +45.8 |
+| LV-RIGA | 870 (2025, 70) | +53.7 | +141.3 |
+| NL-THE-HAGUE | 1800 (2025, 70) | +21.3 | +56.1 |
+| NO-OSLO | 2000 (2025, 70) | +9.0 | +40.5 |
+| PL-WARSAW | 840 (2025, 50) | -18.0 | +2.2 |
+| PT-LISBON | 1400 (2025, 70) | -2.8 | +29.8 |
+| RO-BUCHAREST | 670 (2025, 50) | +6.7 | +58.6 |
+| SE-STOCKHOLM | 2100 (2025, 70) | +49.8 | +123.1 |
+| SI-LJUBLJANA | 950 (2025, 50) | -7.2 | +16.1 |
+| SK-BRATISLAVA | 910 (2025, 70) | -0.3 | +29.3 |
+| TR-ANKARA | 610 (2025, 70) | -9.1 | +20.6 |
 
 median Δ% vs centre: +1.3 (n=30); median Δ% vs outside: +37.8 (n=30)
 
 How to read it:
 - Eurostat's 1-bedroom rent sits at Numbeo's **city-centre** level (median +1.3 %) and well above Numbeo's outside-centre level (median +38 %). This fits the survey design: good to very good quality, recent build or renovation, neighbourhoods comparable to those of officials in Brussels. So `rent_1br` should be treated as a centre or "expat-standard" benchmark, not a city-wide average.
-- Large gaps: **Athens +76 %** vs centre (Eurostat 1 150 vs Numbeo 654), **Riga +54 %**, **Stockholm +50 %** (the Swedish rent-regulated first-hand market likely depresses Numbeo; Eurostat surveys agency lets), **Zagreb +31 %**, **Budapest +25 %**, **The Hague +21 %** (Eurostat jumped from 1 400 in 2024 to 1 800 in 2025), Prague +16 %. Numbeo is higher than Eurostat in **Warsaw (−18 %)** and **London (−11 %)**.
+- Large gaps: **Athens +76 %** vs centre, **Riga +54 %**, **Stockholm +50 %** (the Swedish rent-regulated first-hand market likely depresses Numbeo; Eurostat surveys agency lets), **Zagreb +31 %**, **Budapest +25 %**, **The Hague +21 %** (Eurostat jumped from 1 400 in 2024 to 1 800 in 2025), Prague +16 %. Numbeo is higher than Eurostat in **Warsaw (−18 %)** and **London (−11 %)**.
 - Single-year Eurostat values are noisy. Year-on-year changes from 2024 to 2025 for a 1-bedroom flat include The Hague +29 %, Rome +24 %, Stockholm +17 %, Oslo +18 % and Berlin −7 %. The ESMS itself recommends the multi-year model (see §2). The history observations (2013–2025) are there so the consolidator can apply a trend or smoothing check.
 
 **Correction coefficient ex-rent vs Numbeo cost-of-living index.** Numbeo's index is New York = 100 and excludes rent. The comparison uses the latest `cc_ex_rent`: `prc_colc_tot` 2026-S2 for EU cities and `prc_colc_ext` 2026 elsewhere (Tehran 2025).
@@ -206,7 +208,7 @@ cc_ex_rent vs Numbeo costOfLiving: n=64, Spearman rho=0.461; median ratio COL/CC
 ```
 
 - **Within the EU the two agree well** (`prc_colc_tot`): Spearman ρ = 0.91 and the ratio Numbeo index / CC is tight at 0.62–0.81. The two sources can cross-validate each other there.
-- **Outside the EU they agree only weakly** (ρ = 0.47; ratio 0.18–0.90). Eurostat's CC is much higher than Numbeo implies in Tehran (125.5 vs 23), Havana (176.5 vs 37.8), New Delhi, Astana, Baku, Brasília, Yerevan, Moscow and Chișinău. Plausible but unverified reasons:
+- **Outside the EU they agree only weakly** (ρ = 0.47; ratio 0.18–0.90). Eurostat's CC is much higher than Numbeo implies in Tehran, Havana, New Delhi, Astana, Baku, Brasília, Yerevan, Moscow and Chișinău. Plausible but unverified reasons:
   - exchange-rate regime: the CC uses an official rate at 1 July, while Numbeo users report street prices;
   - the international-official basket (imported goods, international schools, private healthcare) diverges from local consumption;
   - the ICSC 5-year survey cycle plus index updating;
@@ -214,72 +216,72 @@ cc_ex_rent vs Numbeo costOfLiving: n=64, Spearman rho=0.461; median ratio COL/CC
   Tokyo, Seoul, London, Tel Aviv and the US cities sit at the other end, where Numbeo is relatively higher.
 - Conclusion: the two measures are not interchangeable outside the EU. Treat a large disagreement as a flag for low confidence, not as evidence that either source is wrong. Full per-city table:
 
-| locationId | CC ex-rent (Brussels=100) | period | table | Numbeo COL (NYC=100) | ratio / median ratio |
-| --- | ---: | --- | --- | ---: | ---: |
-| IR-TEHRAN | 125.5 | 2025 | prc_colc_ext | 23 | 0.27 |
-| CU-HAVANA | 176.5 | 2026 | prc_colc_ext | 37.78 | 0.32 |
-| IN-NEW-DELHI | 71.9 | 2026 | prc_colc_ext | 22.1 | 0.46 |
-| KZ-ASTANA | 101.9 | 2026 | prc_colc_ext | 32.8 | 0.48 |
-| AZ-BAKU | 102.7 | 2026 | prc_colc_ext | 33.5 | 0.48 |
-| BR-BRASILIA | 102.8 | 2026 | prc_colc_ext | 35.5 | 0.51 |
-| AM-YEREVAN | 121.3 | 2026 | prc_colc_ext | 43.6 | 0.53 |
-| MD-CHISINAU | 104.3 | 2026 | prc_colc_ext | 38 | 0.54 |
-| RU-MOSCOW | 135.1 | 2026 | prc_colc_ext | 51.7 | 0.57 |
-| CN-BEIJING | 98.7 | 2026 | prc_colc_ext | 37.9 | 0.57 |
-| BY-MINSK | 85 | 2026 | prc_colc_ext | 34.5 | 0.60 |
-| UA-KYIV | 73.8 | 2026 | prc_colc_ext | 32.7 | 0.66 |
-| EG-CAIRO | 54 | 2026 | prc_colc_ext | 24.4 | 0.67 |
-| UZ-TASHKENT | 66.6 | 2026 | prc_colc_ext | 30.7 | 0.68 |
-| AE-ABU-DHABI | 114.6 | 2026 | prc_colc_ext | 55.1 | 0.71 |
-| MY-KUALA-LUMPUR | 78.8 | 2026 | prc_colc_ext | 38.8 | 0.73 |
-| VN-HANOI | 57.3 | 2026 | prc_colc_ext | 28.3 | 0.73 |
-| QA-DOHA | 101.3 | 2026 | prc_colc_ext | 52 | 0.76 |
-| ID-JAKARTA | 54.7 | 2026 | prc_colc_ext | 28.7 | 0.78 |
-| JO-AMMAN | 84.2 | 2026 | prc_colc_ext | 44.8 | 0.79 |
-| AR-BUENOS-AIRES | 97.9 | 2026 | prc_colc_ext | 52.4 | 0.79 |
-| KW-KUWAIT-CITY | 83 | 2026 | prc_colc_ext | 46 | 0.82 |
-| SA-RIYADH | 87 | 2026 | prc_colc_ext | 50 | 0.85 |
-| MX-MEXICO-CITY | 80.1 | 2026 | prc_colc_ext | 48.9 | 0.91 |
-| RO-BUCHAREST | 73.2 | 2026-S2 | prc_colc_tot | 45.3 | 0.92 |
-| LT-VILNIUS | 84.4 | 2026-S2 | prc_colc_tot | 52.7 | 0.93 |
-| ET-ADDIS-ABABA | 66.6 | 2026 | prc_colc_ext | 42.7 | 0.95 |
-| TR-ANKARA | 64.6 | 2026 | prc_colc_ext | 41.7 | 0.96 |
-| ZA-PRETORIA | 64 | 2026 | prc_colc_ext | 42.3 | 0.98 |
-| LV-RIGA | 83.6 | 2026-S2 | prc_colc_tot | 55.6 | 0.99 |
-| GR-ATHENS | 84.8 | 2026-S2 | prc_colc_tot | 56.9 | 1.00 |
-| PT-LISBON | 82 | 2026-S2 | prc_colc_tot | 55.2 | 1.00 |
-| CA-OTTAWA | 92.4 | 2026 | prc_colc_ext | 62.4 | 1.00 |
-| HR-ZAGREB | 79.8 | 2026-S2 | prc_colc_tot | 54.2 | 1.01 |
-| SI-LJUBLJANA | 83.5 | 2026-S2 | prc_colc_tot | 57.9 | 1.03 |
-| PL-WARSAW | 75.9 | 2026-S2 | prc_colc_tot | 52.7 | 1.03 |
-| CY-NICOSIA | 83 | 2026-S2 | prc_colc_tot | 57.7 | 1.03 |
-| EE-TALLINN | 90.7 | 2026-S2 | prc_colc_tot | 63.5 | 1.04 |
-| IT-ROME | 85.5 | 2026-S2 | prc_colc_tot | 60 | 1.04 |
-| ES-MADRID | 83.8 | 2026-S2 | prc_colc_tot | 59.1 | 1.05 |
-| CZ-PRAGUE | 81.2 | 2026-S2 | prc_colc_tot | 57.3 | 1.05 |
-| BG-SOFIA | 70.3 | 2026-S2 | prc_colc_tot | 50.3 | 1.06 |
-| FI-HELSINKI | 102.9 | 2026-S2 | prc_colc_tot | 73.9 | 1.07 |
-| BE-BRUSSELS | 100 | 2026-S2 | prc_colc_tot | 71.9 | 1.07 |
-| HU-BUDAPEST | 77 | 2026-S2 | prc_colc_tot | 55.5 | 1.07 |
-| NL-THE-HAGUE | 103.3 | 2026-S2 | prc_colc_tot | 74.7 | 1.07 |
-| SK-BRATISLAVA | 78.3 | 2026-S2 | prc_colc_tot | 56.9 | 1.08 |
-| JP-TOKYO | 73.9 | 2026 | prc_colc_ext | 54.3 | 1.09 |
-| SE-STOCKHOLM | 106.9 | 2026-S2 | prc_colc_tot | 79.1 | 1.10 |
-| DK-COPENHAGEN | 116.5 | 2026-S2 | prc_colc_tot | 86.8 | 1.11 |
-| IE-DUBLIN | 102.2 | 2026-S2 | prc_colc_tot | 76.3 | 1.11 |
-| AT-VIENNA | 99.6 | 2026-S2 | prc_colc_tot | 74.5 | 1.11 |
-| DE-BERLIN | 94 | 2026-S2 | prc_colc_tot | 72.5 | 1.14 |
-| NO-OSLO | 117.2 | 2026 | prc_colc_ext | 92.1 | 1.17 |
-| FR-PARIS | 96.7 | 2026-S2 | prc_colc_tot | 78.4 | 1.20 |
-| AU-CANBERRA | 95.4 | 2026 | prc_colc_ext | 77.7 | 1.21 |
-| CH-BERN | 133.2 | 2026 | prc_colc_ext | 108.7 | 1.21 |
-| US-WASHINGTON | 111.9 | 2026 | prc_colc_ext | 92.1 | 1.22 |
-| CH-GENEVA | 133.2 | 2026 | prc_colc_ext | 111.3 | 1.24 |
-| US-SAN-FRANCISCO | 111.9 | 2026 | prc_colc_ext | 94.9 | 1.26 |
-| US-NEW-YORK | 117.3 | 2026 | prc_colc_ext | 100 | 1.26 |
-| IL-TEL-AVIV | 118.5 | 2026 | prc_colc_ext | 103.9 | 1.30 |
-| GB-LONDON | 99.8 | 2026 | prc_colc_ext | 88 | 1.31 |
-| KR-SEOUL | 71.8 | 2026 | prc_colc_ext | 64.5 | 1.33 |
+| locationId | CC ex-rent (Brussels=100) | period | table | ratio / median ratio |
+| --- | ---: | --- | --- | ---: |
+| IR-TEHRAN | 125.5 | 2025 | prc_colc_ext | 0.27 |
+| CU-HAVANA | 176.5 | 2026 | prc_colc_ext | 0.32 |
+| IN-NEW-DELHI | 71.9 | 2026 | prc_colc_ext | 0.46 |
+| KZ-ASTANA | 101.9 | 2026 | prc_colc_ext | 0.48 |
+| AZ-BAKU | 102.7 | 2026 | prc_colc_ext | 0.48 |
+| BR-BRASILIA | 102.8 | 2026 | prc_colc_ext | 0.51 |
+| AM-YEREVAN | 121.3 | 2026 | prc_colc_ext | 0.53 |
+| MD-CHISINAU | 104.3 | 2026 | prc_colc_ext | 0.54 |
+| RU-MOSCOW | 135.1 | 2026 | prc_colc_ext | 0.57 |
+| CN-BEIJING | 98.7 | 2026 | prc_colc_ext | 0.57 |
+| BY-MINSK | 85 | 2026 | prc_colc_ext | 0.60 |
+| UA-KYIV | 73.8 | 2026 | prc_colc_ext | 0.66 |
+| EG-CAIRO | 54 | 2026 | prc_colc_ext | 0.67 |
+| UZ-TASHKENT | 66.6 | 2026 | prc_colc_ext | 0.68 |
+| AE-ABU-DHABI | 114.6 | 2026 | prc_colc_ext | 0.71 |
+| MY-KUALA-LUMPUR | 78.8 | 2026 | prc_colc_ext | 0.73 |
+| VN-HANOI | 57.3 | 2026 | prc_colc_ext | 0.73 |
+| QA-DOHA | 101.3 | 2026 | prc_colc_ext | 0.76 |
+| ID-JAKARTA | 54.7 | 2026 | prc_colc_ext | 0.78 |
+| JO-AMMAN | 84.2 | 2026 | prc_colc_ext | 0.79 |
+| AR-BUENOS-AIRES | 97.9 | 2026 | prc_colc_ext | 0.79 |
+| KW-KUWAIT-CITY | 83 | 2026 | prc_colc_ext | 0.82 |
+| SA-RIYADH | 87 | 2026 | prc_colc_ext | 0.85 |
+| MX-MEXICO-CITY | 80.1 | 2026 | prc_colc_ext | 0.91 |
+| RO-BUCHAREST | 73.2 | 2026-S2 | prc_colc_tot | 0.92 |
+| LT-VILNIUS | 84.4 | 2026-S2 | prc_colc_tot | 0.93 |
+| ET-ADDIS-ABABA | 66.6 | 2026 | prc_colc_ext | 0.95 |
+| TR-ANKARA | 64.6 | 2026 | prc_colc_ext | 0.96 |
+| ZA-PRETORIA | 64 | 2026 | prc_colc_ext | 0.98 |
+| LV-RIGA | 83.6 | 2026-S2 | prc_colc_tot | 0.99 |
+| GR-ATHENS | 84.8 | 2026-S2 | prc_colc_tot | 1.00 |
+| PT-LISBON | 82 | 2026-S2 | prc_colc_tot | 1.00 |
+| CA-OTTAWA | 92.4 | 2026 | prc_colc_ext | 1.00 |
+| HR-ZAGREB | 79.8 | 2026-S2 | prc_colc_tot | 1.01 |
+| SI-LJUBLJANA | 83.5 | 2026-S2 | prc_colc_tot | 1.03 |
+| PL-WARSAW | 75.9 | 2026-S2 | prc_colc_tot | 1.03 |
+| CY-NICOSIA | 83 | 2026-S2 | prc_colc_tot | 1.03 |
+| EE-TALLINN | 90.7 | 2026-S2 | prc_colc_tot | 1.04 |
+| IT-ROME | 85.5 | 2026-S2 | prc_colc_tot | 1.04 |
+| ES-MADRID | 83.8 | 2026-S2 | prc_colc_tot | 1.05 |
+| CZ-PRAGUE | 81.2 | 2026-S2 | prc_colc_tot | 1.05 |
+| BG-SOFIA | 70.3 | 2026-S2 | prc_colc_tot | 1.06 |
+| FI-HELSINKI | 102.9 | 2026-S2 | prc_colc_tot | 1.07 |
+| BE-BRUSSELS | 100 | 2026-S2 | prc_colc_tot | 1.07 |
+| HU-BUDAPEST | 77 | 2026-S2 | prc_colc_tot | 1.07 |
+| NL-THE-HAGUE | 103.3 | 2026-S2 | prc_colc_tot | 1.07 |
+| SK-BRATISLAVA | 78.3 | 2026-S2 | prc_colc_tot | 1.08 |
+| JP-TOKYO | 73.9 | 2026 | prc_colc_ext | 1.09 |
+| SE-STOCKHOLM | 106.9 | 2026-S2 | prc_colc_tot | 1.10 |
+| DK-COPENHAGEN | 116.5 | 2026-S2 | prc_colc_tot | 1.11 |
+| IE-DUBLIN | 102.2 | 2026-S2 | prc_colc_tot | 1.11 |
+| AT-VIENNA | 99.6 | 2026-S2 | prc_colc_tot | 1.11 |
+| DE-BERLIN | 94 | 2026-S2 | prc_colc_tot | 1.14 |
+| NO-OSLO | 117.2 | 2026 | prc_colc_ext | 1.17 |
+| FR-PARIS | 96.7 | 2026-S2 | prc_colc_tot | 1.20 |
+| AU-CANBERRA | 95.4 | 2026 | prc_colc_ext | 1.21 |
+| CH-BERN | 133.2 | 2026 | prc_colc_ext | 1.21 |
+| US-WASHINGTON | 111.9 | 2026 | prc_colc_ext | 1.22 |
+| CH-GENEVA | 133.2 | 2026 | prc_colc_ext | 1.24 |
+| US-SAN-FRANCISCO | 111.9 | 2026 | prc_colc_ext | 1.26 |
+| US-NEW-YORK | 117.3 | 2026 | prc_colc_ext | 1.26 |
+| IL-TEL-AVIV | 118.5 | 2026 | prc_colc_ext | 1.30 |
+| GB-LONDON | 99.8 | 2026 | prc_colc_ext | 1.31 |
+| KR-SEOUL | 71.8 | 2026 | prc_colc_ext | 1.33 |
 
 ## 6. Caveats
 

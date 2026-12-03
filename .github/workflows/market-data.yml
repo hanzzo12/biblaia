@@ -41,12 +41,18 @@ jobs:
           set +e
           node scripts/market/update-all.mjs --set="$SET"
           echo "code=$?" >> "$GITHUB_OUTPUT"
-      - name: Tests (normative formulas unchanged, data and providers)
+      - name: Tests (normative formulas unchanged, data and providers; on failure no PR is opened)
         run: |
           python3 -I tests/independent/compute_golden.py
+          for t in tests/independent/market_*.py; do python3 -I "$t"; done
           npm test
-      - name: Open a pull request if data changed
-        if: always()
+      - name: Keep the change report when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-data-changes
+          path: src/data/market/changes/
+      - name: Open a pull request if data changed (only when tests passed)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

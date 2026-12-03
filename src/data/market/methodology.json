@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "version": "2026-12-03b",
+  "version": "2026-12-03c",
   "note": "კატეგორიების წესები, სანდოობის კრიტერიუმები და ოჯახის მასშტაბი — scripts/market/consolidate.mjs და src/providers/market-db.js ამას კითხულობს. ადამიანისთვის: docs/market-data/methodology.md.",
   "licenceBoundary": {
     "rule": "latest.json შეიცავს მხოლოდ გასავრცელებლად ნებადართულ წყაროებს (sources.json → redistributionAllowed=true). Numbeo (redistributionAllowed=false; არსებული ფაილები რჩება მომხმარებლის გადაწყვეტილებამდე) ერთვება მხოლოდ გაშვებისას (runtime) იმავე წესებით ონლაინ და ოფლაინ. ICSC და სხვა 'unclear' — მხოლოდ შიდა შემოწმება, რეპოში არ ინახება.",
@@ -17,18 +17,18 @@
     "numbeoNoDateConfidenceCap": "medium"
   },
   "householdScale": {
-    "id": "hbs2020-eu-calibrated",
+    "id": "hbs2020-eu-calibrated-v2",
     "formula": "f(a, c) = 1 + adultWeight × (a − 1) + childWeight × c, a ≥ 1",
-    "adultWeight": "0.67",
-    "childWeight": "0.41",
-    "derivation": "Eurostat HBS 2020 (hbs_exp_t134 × (1 − hbs_str_t224 CP041+CP042)), 24 EU countries, median ratio of mean consumption expenditure excluding rent to one-adult households: two adults 1.666, two adults with dependent children 2.405, one adult with children 1.551; average dependent children (lfst_hhantych 2020, EU27): couples with children 3.8 persons → 1.8 children, single parents 2.5 → 1.5. adultWeight = 1.666 − 1; childWeight = (2.405 − 1.666) / 1.8 = 0.41. Check: 1 + 1.5 × 0.41 = 1.62 vs observed 1.551 (−4%).",
+    "adultWeight": "0.65",
+    "childWeight": "0.36",
+    "derivation": "Eurostat HBS 2020 (hbs_exp_t134 × (1 − hbs_str_t224 CP041+CP042+CP10+CP125) — იგივე გამორიცხვები, რაც ცხოვრების ხარჯში), 28 EU ქვეყნის მედიანა ერთი ზრდასრულის მიმართ: ორი ზრდასრული 1.645, ორი ზრდასრული ბავშვებით 2.301, ერთი ზრდასრული ბავშვებით 1.502; ბავშვების საშუალო რაოდენობა (lfst_hhantych 2020, EU27): წყვილი ბავშვებით 3.8 პირი → 1.8 ბავშვი. adultWeight = 0.645, childWeight = (2.301 − 1.645)/1.8 = 0.364. შემოწმება: 1 + 1.5 × 0.364 = 1.55 vs დაკვირვება 1.502 (+3%). v1 (მხოლოდ ქირის გამორიცხვით) იძლეოდა 0.67/0.41 — დამოუკიდებელმა შემმოწმებელმა შეუსაბამობა აღმოაჩინა (2026-12-03).",
     "compositions": {
       "1a": "1.00",
-      "2a": "1.67",
-      "1a1c": "1.41",
-      "2a1c": "2.08",
-      "2a2c": "2.49",
-      "2a3c": "2.90"
+      "2a": "1.65",
+      "1a1c": "1.36",
+      "2a1c": "2.01",
+      "2a2c": "2.37",
+      "2a3c": "2.73"
     },
     "sensitivity": {
       "oecdModified": {
@@ -88,13 +88,14 @@
         "budget_ex_rent_2a2c"
       ],
       "definition": "თვიური ხარჯი ქირის, განათლებისა (COICOP 10) და დაზღვევის (COICOP 12.5) გარეშე — ისინი კალკულატორში ცალკე ითვლება; კომუნალური შედის (ცალკე აღარ აკლდება).",
-      "primary": "ოფიციალური: ბელგიის ერთსულიანი შინამეურნეობის საშუალო ხარჯი (HBS 2020, PPS → EUR, AIC PPP 2020) × ბელგიის HICP (2020 საშუალო → კოეფიციენტის საანგარიშო თვე) × Eurostat-ის კორექციის კოეფიციენტი ქირის გარეშე (Brussels = 100; prc_colc_tot 'Total except actual rents', prc_colc_ext — ბინის ხარჯების გარეშე) / 100; USD — ECB-ის იმავე თვის საშუალო კურსით.",
+      "primary": "EU-ის ქალაქები (prc_colc_tot, geoMatch exact): ოფიციალური — ბელგიის ერთსულიანი შინამეურნეობის საშუალო ხარჯი (HBS 2020, PPS → EUR, AIC PPP 2020) × ბელგიის HICP (2020 საშუალო → კოეფიციენტის საანგარიშო თვე) × კორექციის კოეფიციენტი ქირის გარეშე / 100, შემდეგ ინდექსირებული ქვეყნის HICP-ით ბოლო თვემდე (ევროს გარეშე — ECB-ის თვიური კურსით).",
       "crossCheck": "numbeo single (runtime): ოფიციალური / Numbeo ფარდობა 32 ქალაქში — მედიანა 1.71, IQR 1.63–1.81 (სხვადასხვა კალათა: Numbeo — მინიმალური, HBS — ფაქტობრივი საშუალო). კალიბრირებული Numbeo = Numbeo × 1.71.",
-      "agreement": "|ოფიციალური / (Numbeo × 1.71) − 1| ≤ 0.35 → თანხვედრა; > 1.0 (ორჯერ მეტი სხვაობა) → წყაროები შეუთავსებელია (სავარაუდოდ ვალუტის კურსის რეჟიმი ან ექსპატის კალათა): recommendedValue = null, confidence = insufficient, ორივე მნიშვნელობა ჩანს.",
+      "agreement": "|ოფიციალური / (Numbeo × calibrationFactor) − 1| ≤ 0.35 → თანხვედრა; > 1.0 → შეუთავსებელი → recommendedValue = null, insufficient. წესი ვრცელდება ყველა შემთხვევაზე, მათ შორის როცა Numbeo-ს ბიუჯეტი ინდექსით არის შეფასებული (D1, 2026-12-03).",
       "fallback": "კოეფიციენტის გარეშე ქალაქი: Numbeo single × 1.71 (runtime, estimated=true, confidence ≤ low); Numbeo-ს ინდექსით შეფასებული ბიუჯეტი — low; არაფერი — insufficient.",
       "households": "ოჯახის შემადგენლობა — householdScale (არა წევრების რიცხვზე გამრავლება).",
       "calibrationFactor": "1.71",
-      "calibrationNote": "Numbeo single × 1.71 = ოფიციალურ (HBS) დონეზე გადაყვანა; 32 ქალაქის მედიანა, IQR 1.63–1.81 (2026-12-03)."
+      "calibrationNote": "Numbeo single × 1.71 = ოფიციალურ (HBS) დონეზე გადაყვანა; 32 ქალაქის მედიანა, IQR 1.63–1.81 (2026-12-03). შეზღუდვა: ფაქტორი იმავე 32 ქალაქიდანაა, რომლებზეც თანხვედრა მოწმდება (ერთი ქალაქის გავლენა მედიანაზე უმნიშვნელოა, მაგრამ „high“ ნაწილობრივ წრიულია) — EU-ში high მოითხოვს ორივე: თანხვედრას და ოფიციალურ ზუსტ კოეფიციენტს.",
+      "nonEu": "EU-ის გარეთ (prc_colc_ext): კოეფიციენტი (EU-ის მოხელის/ექსპატის კალათა, ოფიციალური კურსი) მხოლოდ **გადამოწმებაა** — დამოუკიდებელმა შემოწმებამ აჩვენა, რომ EU-ის გარეთ იგი დამოუკიდებელ წყაროებს უარესად ეთანხმება (World Bank ICP Spearman 0.89 → 0.56, ICSC PAI 0.77 → 0.48, 33 ქალაქი). რეკომენდებული = Numbeo single × calibrationFactor (runtime): ფაქტობრივი ბიუჯეტი და ≤ 35% სხვაობა კოეფიციენტთან → medium; 35–100% → low; ინდექსით შეფასებული Numbeo → ≤ low; > 100% (ორჯერ მეტი) → insufficient, ორივე მნიშვნელობა ჩანს; Numbeo-ს გარეშე → კოეფიციენტი, low, გაფრთხილებით."
     },
     "utilities": {
       "metrics": [
@@ -159,5 +160,8 @@
   "ranking": {
     "rule": "„ქალაქების სიძვირე“: მთავარ ჯგუფში — ჩანაწერები, რომელთა ქირა და ცხოვრების ხარჯი ≥ low და არა fallback; low ჩანს მთავარ ჯგუფში ხილული გაფრთხილებით (⚠ + მიზეზი). insufficient, fallback (სხვა ქალაქის მონაცემი) და მონაცემის გარეშე — ცალკე ჯგუფებში, მთავარის შემდეგ.",
     "inputs": "მომხმარებლის არჩეული საცხოვრებლის ტიპი (საძინებლები; ცენტრი/გარეუბანი Numbeo-სთვის) და ოჯახის შემადგენლობა (householdScale)."
+  },
+  "plausibility": {
+    "correctionCoefficient": "კოეფიციენტის ცვლილება წინა პერიოდთან > ±25% → გაფრთხილება cc_jump; > ±50% → მნიშვნელობა არ გამოიყენება (წინა ვალიდური რჩება)."
   }
 }
