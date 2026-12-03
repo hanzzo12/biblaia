@@ -15,7 +15,7 @@
 
 ## 1. ქალაქები
 
-80 უნიკალური `locationId` (`src/data/normative-data.json` → `missions[].locationId`, დაფინანსების ვალუტა `fundingCurrency`). წყაროს საკუთარი ქალაქის კოდი/სახელი ინახება `sourceGeo`-ში. ქალაქი **არ ენაცვლება** სხვა ქალაქით: თუ წყაროს აქვს მხოლოდ დედაქალაქი/ქვეყანა — `geoMatch: "capital"` ან `"country"` (არა `"exact"`).
+80 უნიკალური `locationId` (`src/data/normative-data.json` → `missions[].locationId`, დაფინანსების ვალუტა `fundingCurrency`). წყაროს საკუთარი ქალაქის კოდი/სახელი ინახება `sourceGeo`-ში. ქალაქი **არ ენაცვლება** სხვა ქალაქით: თუ წყაროს აქვს მხოლოდ დედაქალაქი/რეგიონი/ქვეყანა — `geoMatch: "capital"`, `"region"` (შტატი/ოლქი) ან `"country"` (არა `"exact"`).
 
 ## 2. დაკვირვების ფორმატი (თითო წყაროს ნორმალიზებული ფაილი)
 
@@ -50,6 +50,7 @@
 
 - `value` — ათწილადი სტრიქონი (წერტილით, გამყოფის გარეშე); ინდექსისთვის `unit: "index"` და `base` (მაგ. `"Brussels=100"`, `"New York=100"`).
 - `stat`: `average` | `median` | `index` | `tariff` | `price` | `computed`.
+- ქვეყნის დონის სერიები (HICP, HBS, PPP): `locationId: null`, `countryId` (ISO-2 ან `EU27_2020`), `locationIds` (ჩვენი ლოკაციები ამ ქვეყანაში), `geoMatch: "country"|"aggregate"` — თითო ლოკაციაზე გაშლა consolidator-ის საქმეა.
 
 ## 3. მეტრიკების ლექსიკონი
 
