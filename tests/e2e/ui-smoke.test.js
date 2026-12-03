@@ -377,13 +377,13 @@ test('ქალაქების სიძვირე: დარჩება �
   assert.equal(await vie.getByTestId('cities-col-left').getAttribute('data-value'), resLeft, 'იგივე, რაც შედეგის გვერდზე');
   assert.match(await vie.innerText(), new RegExp(resAfterRent.replace(/\B(?=(\d{3})+(?!\d))/g, ' ').replace('.', '\\.')));
   // ნაგულისხმევი: მეტი რჩება ხელზე → ნაკლები (EUR საფუძველზე), უცნობი — ბოლოში
-  // რიგი: სრული შეფასება → მხოლოდ კომუნალური (data-partial) → მონაცემის გარეშე; თითოეულ ჯგუფში data-eur-ით
-  const cells = async () => page.locator('[data-testid="cities-col-left"]').evaluateAll((els) => els.map((e) => ({ eur: e.getAttribute('data-eur') === '' ? null : Number(e.getAttribute('data-eur')), partial: e.getAttribute('data-partial') === '1' })));
-  const tier = (c) => (c.eur == null ? 2 : c.partial ? 1 : 0);
+  // რიგი: სრული შეფასება → მხოლოდ კომუნალური (data-partial) → დედაქალაქის / დაბალი სანდოობის (tr[data-flag], 2026-12) → მონაცემის გარეშე; თითოეულ ჯგუფში data-eur-ით
+  const cells = async () => page.locator('[data-testid="cities-col-left"]').evaluateAll((els) => els.map((e) => ({ eur: e.getAttribute('data-eur') === '' ? null : Number(e.getAttribute('data-eur')), partial: e.getAttribute('data-partial') === '1', flag: !!e.closest('tr').getAttribute('data-flag') })));
+  const tier = (c) => (c.eur == null ? 3 : c.flag ? 2 : c.partial ? 1 : 0);
   const checkOrder = (cs, dir) => {
     for (let i = 1; i < cs.length; i++) {
       assert.ok(tier(cs[i - 1]) <= tier(cs[i]), 'ჯგუფების რიგი');
-      if (tier(cs[i - 1]) === tier(cs[i]) && tier(cs[i]) < 2) assert.ok(dir === 'desc' ? cs[i - 1].eur >= cs[i].eur : cs[i - 1].eur <= cs[i].eur, dir);
+      if (tier(cs[i - 1]) === tier(cs[i]) && tier(cs[i]) < 3) assert.ok(dir === 'desc' ? cs[i - 1].eur >= cs[i].eur : cs[i - 1].eur <= cs[i].eur, dir);
     }
   };
   const first = await cells();

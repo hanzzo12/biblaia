@@ -26,7 +26,8 @@ import realApifySnapshot from '../src/data/market-apify-snapshot.json' with { ty
 import { snapshotEntryToMarketData } from '../src/providers/snapshot.js';
 import { apifySnapshotEntryToMarketData } from '../src/providers/apify-snapshot.js';
 import { missionLocations, buildSummaryRow, snapshotLayers, SUMMARY_SCHEMA_VERSION } from '../src/providers/summary.js';
-import { composeMarketData, capitalFor } from '../src/providers/resolve.js';
+import { composeMarketData, capitalFor, refreshFallback } from '../src/providers/resolve.js';
+import { applyStaleness } from '../src/providers/quality.js';
 import { applyEstimatedBudget, estimateBudget } from '../src/providers/budget.js';
 import { runRefreshTick, readRefreshState, REFRESH_STATE_KEY } from './refresh.js';
 
@@ -245,7 +246,8 @@ export function createWorker(deps = {}) {
       capital = { ...capInfo, md: composeMarketData({ locationId: capInfo.locationId, primary: capPrimary, ...layers(capInfo.locationId) }) };
     }
     /** @type {any} */
-    let md = applyEstimatedBudget(composeMarketData({ locationId: loc, primary, ...layers(loc), capital }), snapshot);
+    // მოძველება (quality.js STALENESS_RULES): ასლი/KV > 45 დღე → ბლოკი "stale" + stale_data; დედაქალაქის ნიშანი — ბიუჯეტის შემდეგ.
+    let md = applyStaleness(refreshFallback(applyEstimatedBudget(composeMarketData({ locationId: loc, primary, ...layers(loc), capital }), snapshot)), now());
     let httpStatus = 200;
     if (!md) {
       if (limited) {

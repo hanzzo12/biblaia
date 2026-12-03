@@ -22,10 +22,15 @@ const online = !standalone && (location.protocol === 'http:' || location.protoco
 const client = online ? P.createMarketClient({ endpoint: '/api/market', timeoutMs: 100000 }) : null;
 // ოფლაინ (file://): პროვაიდერის ჩაშენებული ასლი, თუ ხელმისაწვდომია (contracts §9)
 // 1) ცოცხალი საიტის გაყინული ასლი (scripts/import-live-market.mjs) — ემთხვევა საიტს; 2) ასლებიდან შედგენა.
+// წარმომავლობა თითო ბლოკზე (ძველ ასლში — აღდგენით; ბიუჯეტი მომხმარებლის ასლისაა), დედაქალაქის ნიშანი და მოძველება (> 45 დღე).
+const userSnapshotDate = marketSnapshot?.source?.retrievedAt ?? null;
 const offline = (loc, cur) => {
   const live = liveSnapshot?.entries?.[`${loc}|${cur}`];
-  if (live && P.validateMarketData(live).ok) return JSON.parse(JSON.stringify(live));
-  const md = P.marketDataFromSnapshot(marketSnapshot, loc, cur, { apifySnapshot });
+  if (live && P.validateMarketData(live).ok) {
+    const md = P.applyStaleness(P.refreshFallback(P.ensureProvenance(JSON.parse(JSON.stringify(live)), { userSnapshotDate })), Date.now());
+    if (md && P.validateMarketData(md).ok) return md;
+  }
+  const md = P.marketDataFromSnapshot(marketSnapshot, loc, cur, { apifySnapshot, now: Date.now() });
   return md && P.validateMarketData(md).ok ? md : null;
 };
 

@@ -156,9 +156,10 @@
    "countryCode": "TR",
    "matchStatus": "exact",
    "verified": false,
-   "numbeoCountry": null,
+   "numbeoCountry": "Turkey",
    "devNote": "Numbeo-ს rankings სიაში (2026-10-30, 547 ქალაქი) არ არის — ინდექსები იქნება not_found; city_prices შეიძლება მაინც მუშაობდეს.",
-   "apifyVerified": "2026-11-04"
+   "apifyVerified": "2026-11-04",
+   "numbeoCountrySource": "sibling entries of the same countryCode (rankings 2026-10-30)"
   },
   "IE-DUBLIN": {
    "numbeoCity": "Dublin",
@@ -435,10 +436,11 @@
    "countryCode": "AZ",
    "matchStatus": "exact",
    "verified": false,
-   "numbeoCountry": null,
+   "numbeoCountry": "Azerbaijan",
    "devNote": "Numbeo-ს rankings სიაში (2026-10-30, 547 ქალაქი) არ არის — ინდექსები იქნება not_found; city_prices შეიძლება მაინც მუშაობდეს.",
    "apifyVerified": "2026-11-04",
-   "pricesQuery": "Gence"
+   "pricesQuery": "Gence",
+   "numbeoCountrySource": "sibling entries of the same countryCode (rankings 2026-10-30)"
   },
   "US-WASHINGTON": {
    "numbeoCity": "Washington, DC",
@@ -670,9 +672,10 @@
    "countryCode": "UA",
    "matchStatus": "exact",
    "verified": false,
-   "numbeoCountry": null,
+   "numbeoCountry": "Ukraine",
    "devNote": "Numbeo-ს rankings სიაში (2026-10-30, 547 ქალაქი) არ არის — ინდექსები იქნება not_found; city_prices შეიძლება მაინც მუშაობდეს.",
-   "apifyExclude": "2026-11-04: actor-ი ქალაქს ვერ პოულობს და მთელ ბათჩს აჩერებს (run FAILED) — ბათჩებიდან ამოღებულია; ჩვენებისას დედაქალაქი (კიევი)."
+   "apifyExclude": "2026-11-04: actor-ი ქალაქს ვერ პოულობს და მთელ ბათჩს აჩერებს (run FAILED) — ბათჩებიდან ამოღებულია; ჩვენებისას დედაქალაქი (კიევი).",
+   "numbeoCountrySource": "sibling entries of the same countryCode (rankings 2026-10-30)"
   },
   "KW-KUWAIT-CITY": {
    "numbeoCity": "Kuwait City",

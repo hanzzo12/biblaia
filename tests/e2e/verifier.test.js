@@ -355,13 +355,15 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
     const tiers = () => table.locator('tbody tr').evaluateAll((trs, note) => trs.map((tr) => {
       const c = tr.querySelector('[data-testid="cities-col-left"]');
       const eur = c.getAttribute('data-eur');
-      return { loc: tr.getAttribute('data-location'), eur: eur === '' ? null : Number(eur), util: (tr.querySelector('.row-note')?.textContent ?? '').includes(note) };
+      return { loc: tr.getAttribute('data-location'), eur: eur === '' ? null : Number(eur), util: (tr.querySelector('.row-note')?.textContent ?? '').includes(note), flag: !!tr.getAttribute('data-flag'), warn: !!tr.querySelector('[data-testid="cities-row-warning"]') };
     }), UTIL_ONLY);
     const checkTiers = (rows, dir) => {
-      const tier = (r) => (r.eur == null ? 2 : r.util ? 1 : 0);
+      // 2026-12: capital-fallback / low-confidence rows (tr[data-flag]) form their own tier after exact-city rows, with a visible warning
+      const tier = (r) => (r.eur == null ? 3 : r.flag ? 2 : r.util ? 1 : 0);
       const t = rows.map(tier);
-      assert.deepEqual(t, t.slice().sort((a, b) => a - b), `${dir}: full estimates, then utilities-only, then no data`);
-      for (const k of [0, 1]) {
+      assert.deepEqual(t, t.slice().sort((a, b) => a - b), `${dir}: full estimates, then utilities-only, then capital/low-confidence, then no data`);
+      for (const r of rows) assert.equal(r.flag, r.warn, `${r.loc}: flagged row shows a warning`);
+      for (const k of [0, 1, 2]) {
         const v = rows.filter((r) => tier(r) === k).map((r) => r.eur);
         assert.deepEqual(v, v.slice().sort((a, b) => (dir === 'desc' ? b - a : a - b)), `${dir}: tier ${k} sorted by data-eur`);
       }
@@ -372,7 +374,7 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
     assert.ok(ash, 'Ashgabat row present');
     assert.equal(ash.util, true, 'Ashgabat row shows the utilities-only note');
     assert.notEqual(def[0].loc, 'TM-ASHGABAT', 'Ashgabat not first by default');
-    assert.ok(def.findIndex((r) => r.loc === 'TM-ASHGABAT') > def.findLastIndex((r) => r.eur != null && !r.util), 'Ashgabat after all full-estimate rows');
+    assert.ok(def.findIndex((r) => r.loc === 'TM-ASHGABAT') > def.findLastIndex((r) => r.eur != null && !r.util && !r.flag), 'Ashgabat after all full-estimate rows');
     const vat = await row('VA-VATICAN-CITY');
     assert.equal(vat.left, '', 'Holy See: no K -> no amount');
     // USD rows: data-eur = left / usdPerEur (reference rate) for ordering

@@ -86,3 +86,23 @@ test('KV beats the Apify snapshot, which beats the user snapshot', async () => {
   md = await s.get('AT-VIENNA', 'EUR');
   assert.deepEqual([md.cache.state, md.rent.items.centre_1br.average], ['hit', '1234.56']);
 });
+
+test('2026-12: Worker response carries per-block provenance, explicit capital fallback and staleness (by the Worker clock)', async () => {
+  const s = setup();
+  await s.kv.put(cacheKey('AT-VIENNA', 'EUR'), JSON.stringify(kvEntry('AT-VIENNA', 'EUR', T0 - DAY)), { expirationTtl: 400 * 86400 });
+  let md = await s.get('AT-VIENNA', 'EUR');
+  assert.ok(validateMarketData(md).ok, validateMarketData(md).errors.join());
+  assert.equal(md.rent.provenance.id, 'numbeo-apify');
+  assert.equal(md.budget.provenance.id, 'numbeo-user-snapshot');
+  assert.equal(md.budget.provenance.retrievedAt, String(snapshot.source.retrievedAt).slice(0, 10), 'budget date differs from price date — explicit');
+  assert.ok(!md.warnings.some((w) => w.code === 'stale_data'));
+  const vat = await s.get('VA-VATICAN-CITY', 'EUR');
+  assert.deepEqual([vat.fallback.kind, vat.fallback.fromLocationId], ['capital', 'IT-ROME']);
+  assert.ok(vat.warnings.some((w) => w.code === 'capital_fallback'));
+  // 60 days later: the user-snapshot budget is > 45 days old → stale, never shown as current
+  s.clock.t = T0 + 60 * DAY;
+  md = await s.get('AT-VIENNA', 'EUR');
+  assert.ok(validateMarketData(md).ok, validateMarketData(md).errors.join());
+  assert.equal(md.budget.status, 'stale');
+  assert.ok(md.warnings.some((w) => w.code === 'stale_data'));
+});

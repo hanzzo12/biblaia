@@ -392,6 +392,7 @@ body.tab-cities [data-open-compare] { visibility: hidden; }
 .ctable thead th { white-space: normal; overflow-wrap: normal; vertical-align: bottom; line-height: 1.25; }
 .ctable thead th.num { max-width: 110px; }
 .ctable .row-note { white-space: normal; max-width: 150px; }
+.ctable .row-warn { display: block; font-size: .68rem; font-weight: 600; color: #b45309; white-space: normal; max-width: 170px; }
 
 /* ძველი / ახალი წესის შედარება */
 .editions { margin: 18px 0 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }

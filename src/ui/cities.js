@@ -3,7 +3,7 @@
 import { h, replace, uid } from './dom.js';
 import * as core from '../core/index.js';
 import { R, div, toFixed2, fromExactString, cmp } from '../core/rational.js';
-import { rentFor, livingRemainder, suggestBedrooms, WITH_DATA } from './market.js';
+import { rentFor, livingRemainder, suggestBedrooms, rankingFlags, WITH_DATA } from './market.js';
 import { citiesPdf, downloadBytes } from './pdf/reports.js';
 
 const SORTS = [['left-desc', 'მეტი რჩება ხელზე → ნაკლები'], ['left-asc', 'ნაკლები → მეტი'], ['alpha', 'ანბანით']];
@@ -61,7 +61,10 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
       const liv = livingRemainder(afterRent, has ? md : null, profile.family);
       const left = afterRent != null ? liv.value : null;
       const leftEur = left == null ? null : cur === 'EUR' ? R(left) : rate ? div(R(left), rate) : null;
+      // დედაქალაქის ან დაბალი სანდოობის მონაცემი (ქირა / გამოკლებული ხარჯი) — ხილული გაფრთხილება და ცალკე ჯგუფი რანჟირებაში
+      const flags = G != null ? rankingFlags(md, beds, liv.kind) : { capital: null, low: false, text: null };
       return {
+        flag: flags.capital ? 'capital' : flags.low ? 'low' : null, flagText: flags.text,
         locationId: m.locationId, city: m.location_ka, country: m.country_ka, cur, k: m.coefficient?.k ?? null, e: m.coefficient?.ePercent ?? null,
         S, G, living: liv.deduction, estimated: !!liv.estimated, partial: liv.kind === 'utilities' && left != null, left, afterRent, leftEur, leftEurText: leftEur != null && cur !== 'EUR' ? toFixed2(leftEur) : null,
         index: has ? md.indices?.costOfLivingPlusRent ?? md.indices?.costOfLiving ?? null : null,
@@ -77,6 +80,7 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
     return list.slice().sort((a, b) => {
       if (a.leftEur == null && b.leftEur == null) return byCity(a, b);
       if (a.leftEur == null) return 1; if (b.leftEur == null) return -1; // მონაცემის გარეშე — ბოლოში
+      if (!!a.flag !== !!b.flag) return a.flag ? 1 : -1; // დედაქალაქის / დაბალი სანდოობის მონაცემი — ზუსტი ქალაქის შემდეგ
       if (a.partial !== b.partial) return a.partial ? 1 : -1; // მხოლოდ კომუნალური გამოკლებული — სრულის შემდეგ
       const c = cmp(a.leftEur, b.leftEur);
       return sort === 'left-desc' ? -c : c;
@@ -93,7 +97,7 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
   function load() { syncProfile(); compute(); render(); }
 
   const head = ['', 'ქალაქი', 'ქვეყანა', 'ყოველთვიური თანხა S', 'ქირა (Numbeo)', 'საცხოვრებელი ხარჯი', 'დარჩება ხელზე', 'დარჩება ქირის შემდეგ', 'K', 'E', 'ინდექსი', 'ვალუტა'];
-  const pdfCells = (r) => [r.city, r.country, money(r.S), money(r.G), r.living == null ? '—' : `${money(r.living)}${r.estimated ? ' ≈' : ''}`,
+  const pdfCells = (r) => [r.flagText ? `${r.city} (${r.flagText})` : r.city, r.country, money(r.S), money(r.G), r.living == null ? '—' : `${money(r.living)}${r.estimated ? ' ≈' : ''}`,
     r.left == null ? '—' : `${money(r.left)}${r.leftEurText ? ` (≈ ${money(r.leftEurText)} EUR)` : ''}`, money(r.afterRent), r.k ?? '—', r.e != null ? `${r.e}%` : '—', r.index ?? '—', r.cur];
 
   function render() {
@@ -137,9 +141,10 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
           h('tbody', null, list.map((r) => {
             const id = uid('f');
             const cb = h('input', { id, type: 'checkbox', checked: selected.has(r.locationId), 'aria-label': `მონიშვნა: ${r.city}` });
-            const tr = h('tr', { class: selected.has(r.locationId) ? 'sel' : null, 'data-location': r.locationId },
+            const tr = h('tr', { class: selected.has(r.locationId) ? 'sel' : null, 'data-location': r.locationId, 'data-flag': r.flag ?? null },
               h('td', { class: 'cb' }, cb),
-              h('th', { scope: 'row' }, r.city, r.note ? h('span', { class: 'row-note' }, r.note) : null), h('td', null, r.country),
+              h('th', { scope: 'row' }, r.city, r.note ? h('span', { class: 'row-note' }, r.note) : null,
+                r.flagText ? h('span', { class: 'row-warn', 'data-testid': 'cities-row-warning' }, `⚠ ${r.flagText}`) : null), h('td', null, r.country),
               h('td', { class: 'num' }, money(r.S)), h('td', { class: 'num' }, money(r.G)),
               h('td', { class: 'num' }, money(r.living), r.estimated ? h('span', { class: 'est', title: 'ინდექსით შეფასებული' }, ' ≈') : null),
               h('td', { class: 'num strong' + neg(r.left), 'data-testid': 'cities-col-left', 'data-value': r.left ?? '', 'data-eur': r.leftEur != null ? toFixed2(r.leftEur) : '', 'data-partial': r.partial ? '1' : '' },

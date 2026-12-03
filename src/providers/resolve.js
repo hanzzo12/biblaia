@@ -14,6 +14,7 @@ import { STATUSES_WITH_VALUE, overallStatus, validateMarketData } from './market
 import { snapshotEntryToMarketData } from './snapshot.js';
 import { apifySnapshotEntryToMarketData } from './apify-snapshot.js';
 import { applyEstimatedBudget } from './budget.js';
+import { ensureProvenance, applyStaleness, capitalFallbackOf } from './quality.js';
 import capitalsFile from './capitals.json' with { type: 'json' };
 
 export const CAPITALS = capitalsFile.capitals;
@@ -75,7 +76,8 @@ function addWarning(list, w) {
  * @returns {import('./market-contract.js').MarketData | null}
  */
 export function composeMarketData(p) {
-  const sources = [p.primary, p.apifySnapshot, p.ownSnapshot].filter(mdHasValue);
+  // ძველი KV ჩანაწერი (წარმომავლობის გარეშე) — აღდგენა ზედა დონის ველებიდან (quality.js)
+  const sources = [p.primary ? ensureProvenance(p.primary) : p.primary, p.apifySnapshot, p.ownSnapshot].filter(mdHasValue);
   const cap = p.capital && mdHasValue(p.capital.md) ? p.capital : null;
   const fbMsg = cap ? `ქალაქის მონაცემი არ მოიძებნა — ნაჩვენებია დედაქალაქის (${cap.city_ka}) მონაცემი` : '';
 
@@ -88,6 +90,11 @@ export function composeMarketData(p) {
     delete md.resolvedLocation.note;
     addWarning(md.warnings, { code: 'capital_fallback', message_ka: fbMsg });
     md.warnings = md.warnings.filter((/** @type {any} */ w) => w.code !== 'nearby_city');
+    // დედაქალაქის მონაცემი არასოდეს ჩანს ქალაქის საკუთარ ფასად: ყველა ბლოკი fallback:true + ზედა დონის ნიშანი.
+    for (const k of BLOCKS) if (hasValue(md[k])) md[k].fallback = true;
+    delete md.fallback;
+    md.fallback = /** @type {any} */ (capitalFallbackOf(md));
+    if (!md.fallback) delete md.fallback;
     return validateMarketData(md).ok ? md : null;
   }
 
@@ -110,6 +117,9 @@ export function composeMarketData(p) {
     md.resolvedLocation = { ...md.resolvedLocation, fallbackFrom: { locationId: /** @type {any} */ (cap).locationId, city_ka: /** @type {any} */ (cap).city_ka } };
     addWarning(md.warnings, { code: 'capital_fallback', message_ka: `ზოგიერთი კატეგორია ქალაქისთვის არ მოიძებნა — ნაჩვენებია დედაქალაქის (${/** @type {any} */ (cap).city_ka}) მონაცემი` });
   }
+  delete md.fallback;
+  const fb = capitalFallbackOf(md);
+  if (fb) md.fallback = fb;
   md.status = combinedStatus(BLOCKS.filter((k) => md[k]).map((k) => md[k].status));
   if (md.cache && md.cache.state === 'stale' && md.status !== 'stale') md.cache = { ...md.cache, state: 'stale' };
   if (md.status !== 'stale' && md.cache && md.cache.state === 'stale') md.status = 'stale';
@@ -117,12 +127,30 @@ export function composeMarketData(p) {
 }
 
 /**
+ * დედაქალაქის ბლოკების სია ბიუჯეტის შეფასების შემდეგ (ბიუჯეტი შეიძლება დედაქალაქის ინდექსით იყოს შეფასებული).
+ * @param {any} md
+ */
+export function refreshFallback(md) {
+  if (!md) return md;
+  const fb = capitalFallbackOf({ ...md, fallback: undefined });
+  if (!fb && !md.fallback) return md;
+  const out = { ...md };
+  if (fb) out.fallback = fb; else delete out.fallback;
+  return out;
+}
+
+/**
  * ასლებიდან (კლიენტი/ოფლაინ): Apify-ის ასლი (opts.apifySnapshot, 04.11.2026) → მომხმარებლის ასლი (31.10.2026) → დედაქალაქი.
  * @param {any} snapshot მომხმარებლის ასლი (src/data/market-snapshot.json) ან null
  * @param {string} locationId @param {'EUR'|'USD'} currency
- * @param {{ apifySnapshot?: any, capitals?: Record<string, { locationId: string, city_ka: string }> }} [opts]
+ * @param {{ apifySnapshot?: any, capitals?: Record<string, { locationId: string, city_ka: string }>, now?: number }} [opts]
+ *   now — მოძველების შესამოწმებლად (ms); არ არის → სტატუსები უცვლელია.
  */
 export function marketDataFromSnapshot(snapshot, locationId, currency, opts = {}) {
+  return applyStaleness(refreshFallback(marketDataFromSnapshotRaw(snapshot, locationId, currency, opts)), opts.now);
+}
+/** @param {any} snapshot @param {string} locationId @param {'EUR'|'USD'} currency @param {{ apifySnapshot?: any, capitals?: Record<string, { locationId: string, city_ka: string }> }} [opts] */
+function marketDataFromSnapshotRaw(snapshot, locationId, currency, opts = {}) {
   const layer = (/** @type {string} */ loc) => ({
     apifySnapshot: opts.apifySnapshot ? apifySnapshotEntryToMarketData(opts.apifySnapshot, loc, currency) : null,
     ownSnapshot: snapshot ? snapshotEntryToMarketData(snapshot, loc, currency) : null,

@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/biblaia/market/latest.schema.json",
+  "title": "Consolidated market data (src/data/market/latest.json) — docs/market-data/contract.md §4",
+  "description": "Keyed by internal locationId. Optional `_meta` block (generation info). Missing values are null, never 0 (enforced by the non-zero decimal pattern). Traceability rules that JSON Schema cannot express (every non-null recommendedValue has ≥1 sourceValue with url + sourceId; null ⇔ confidence 'insufficient') are checked by scripts/market/validate.mjs.",
+  "type": "object",
+  "properties": {
+    "_meta": { "$ref": "#/$defs/meta" }
+  },
+  "patternProperties": {
+    "^[A-Z]{2}-[A-Z0-9-]+$": { "$ref": "#/$defs/city" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "decimalNonZero": {
+      "type": "string",
+      "pattern": "^(?!0+(?:\\.0+)?$)(?:0|[1-9][0-9]{0,11})(?:\\.[0-9]{1,8})?$"
+    },
+    "decimalOrNull": {
+      "anyOf": [{ "$ref": "#/$defs/decimalNonZero" }, { "type": "null" }]
+    },
+    "currencyOrNull": { "type": ["string", "null"], "pattern": "^[A-Z]{3}$|^LCU$" },
+    "date": { "type": "string", "pattern": "^\\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$" },
+    "dateOrNull": { "anyOf": [{ "$ref": "#/$defs/date" }, { "type": "null" }] },
+    "referencePeriodOrNull": { "type": ["string", "null"], "pattern": "^\\d{4}(?:-(?:0[1-9]|1[0-2]|S[12]|Q[1-4]|(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])))?$" },
+    "locationIdOrNull": { "type": ["string", "null"], "pattern": "^[A-Z]{2}-[A-Z0-9-]+$" },
+    "range": {
+      "type": "object",
+      "required": ["low", "high", "type"],
+      "properties": {
+        "low": { "$ref": "#/$defs/decimalOrNull" },
+        "high": { "$ref": "#/$defs/decimalOrNull" },
+        "type": { "enum": ["published-min-max", "interquartile", "computed-ci95", null] }
+      },
+      "additionalProperties": false
+    },
+    "sourceValue": {
+      "type": "object",
+      "required": ["sourceId", "value", "currency", "referencePeriod", "retrievedAt", "url", "geoMatch", "stat", "n"],
+      "properties": {
+        "sourceId": { "type": "string", "pattern": "^[a-z0-9][a-z0-9_.-]{0,63}$" },
+        "value": { "$ref": "#/$defs/decimalNonZero" },
+        "currency": { "$ref": "#/$defs/currencyOrNull" },
+        "referencePeriod": { "$ref": "#/$defs/referencePeriodOrNull" },
+        "retrievedAt": { "$ref": "#/$defs/date" },
+        "url": { "type": "string", "pattern": "^https?://", "maxLength": 2000 },
+        "geoMatch": { "enum": ["exact", "capital", "country"] },
+        "stat": { "enum": ["average", "median", "index", "tariff", "price", "computed"] },
+        "n": { "type": ["integer", "null"], "minimum": 0 },
+        "sourceGeo": { "type": ["string", "null"], "maxLength": 200 },
+        "table": { "type": ["string", "null"], "maxLength": 200 },
+        "page": { "type": ["string", "integer", "null"] },
+        "base": { "type": ["string", "null"], "maxLength": 100 },
+        "originalValue": { "$ref": "#/$defs/decimalOrNull" },
+        "originalCurrency": { "$ref": "#/$defs/currencyOrNull" },
+        "fx": { "type": ["object", "null"] },
+        "notes": { "type": "string", "maxLength": 1000 }
+      },
+      "additionalProperties": false
+    },
+    "metric": {
+      "type": "object",
+      "required": ["recommendedValue", "currency", "unit", "range", "confidence", "confidenceReason", "method", "referencePeriod", "retrievedAt",
+        "sourceValues", "sourceDisagreementPercent", "estimated", "fallback", "fallbackFrom", "warnings"],
+      "properties": {
+        "recommendedValue": { "$ref": "#/$defs/decimalOrNull" },
+        "currency": { "$ref": "#/$defs/currencyOrNull" },
+        "unit": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "base": { "type": ["string", "null"], "maxLength": 100 },
+        "range": { "$ref": "#/$defs/range" },
+        "confidence": { "enum": ["high", "medium", "low", "insufficient"] },
+        "confidenceReason": { "type": "string", "maxLength": 500 },
+        "method": { "type": "string", "maxLength": 500 },
+        "referencePeriod": { "$ref": "#/$defs/referencePeriodOrNull" },
+        "retrievedAt": { "$ref": "#/$defs/dateOrNull" },
+        "sourceValues": { "type": "array", "items": { "$ref": "#/$defs/sourceValue" }, "maxItems": 50 },
+        "sourceDisagreementPercent": { "anyOf": [{ "type": "string", "pattern": "^\\d+(?:\\.\\d+)?$" }, { "type": "null" }] },
+        "estimated": { "type": "boolean" },
+        "fallback": { "type": "boolean" },
+        "fallbackFrom": { "$ref": "#/$defs/locationIdOrNull" },
+        "stale": { "type": "boolean" },
+        "warnings": { "type": "array", "items": { "type": "string", "maxLength": 300 }, "maxItems": 20 }
+      },
+      "additionalProperties": false
+    },
+    "city": {
+      "type": "object",
+      "required": ["currency", "metrics"],
+      "properties": {
+        "currency": { "enum": ["EUR", "USD"] },
+        "city": { "type": "string", "maxLength": 120 },
+        "metrics": {
+          "type": "object",
+          "patternProperties": { "^[a-z][a-z0-9_]{0,63}$": { "$ref": "#/$defs/metric" } },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "meta": {
+      "type": "object",
+      "required": ["generatedAt", "methodology"],
+      "properties": {
+        "generatedAt": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d{1,3})?Z$" },
+        "date": { "$ref": "#/$defs/date" },
+        "methodology": {
+          "type": "object",
+          "required": ["version", "placeholder"],
+          "properties": { "version": { "type": "string" }, "placeholder": { "type": "boolean" } },
+          "additionalProperties": true
+        },
+        "sources": { "type": "array", "items": { "type": "string" } },
+        "coverage": { "type": "object" },
+        "script": { "type": "string" }
+      },
+      "additionalProperties": false
+    }
+  }
+}
