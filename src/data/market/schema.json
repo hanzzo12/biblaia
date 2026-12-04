@@ -45,7 +45,7 @@
         "retrievedAt": { "$ref": "#/$defs/date" },
         "url": { "type": "string", "pattern": "^https?://", "maxLength": 2000 },
         "geoMatch": { "enum": ["exact", "capital", "region", "country"] },
-        "role": { "enum": ["primary", "input", "index-base", "index-latest", "previous-year", "fx", "fx-survey-month", "fx-index-month", "cross-check"] },
+        "role": { "enum": ["primary", "input", "index-base", "index-latest", "previous-year", "fx", "fx-survey-month", "fx-index-month", "age-base", "age-latest", "fx-age-base", "fx-age-latest", "cross-check"] },
         "unit": { "type": "string", "maxLength": 40 },
         "stat": { "enum": ["average", "median", "index", "tariff", "price", "computed"] },
         "n": { "type": ["integer", "null"], "minimum": 0 },

@@ -172,32 +172,32 @@
  "confidence": {
   "budget_ex_rent_1a": {
    "high": 0,
-   "medium": 63,
-   "low": 0,
+   "medium": 25,
+   "low": 38,
    "insufficient": 0
   },
   "budget_ex_rent_1a1c": {
    "high": 0,
-   "medium": 63,
-   "low": 0,
+   "medium": 25,
+   "low": 38,
    "insufficient": 0
   },
   "budget_ex_rent_2a": {
    "high": 0,
-   "medium": 63,
-   "low": 0,
+   "medium": 25,
+   "low": 38,
    "insufficient": 0
   },
   "budget_ex_rent_2a1c": {
    "high": 0,
-   "medium": 63,
-   "low": 0,
+   "medium": 25,
+   "low": 38,
    "insufficient": 0
   },
   "budget_ex_rent_2a2c": {
    "high": 0,
-   "medium": 63,
-   "low": 0,
+   "medium": 25,
+   "low": 38,
    "insufficient": 0
   },
   "cc_ex_rent": {
@@ -473,28 +473,28 @@
   },
   "budget_1a_vs_single_x_calibration": {
    "n": 32,
-   "median": 0.6,
-   "p25": -4.8,
-   "p75": 5.9,
+   "median": 1.2,
+   "p25": -3.8,
+   "p75": 7.8,
    "within35": 30,
    "within75": 31
   },
   "perCity": {
    "AT-VIENNA": {
     "rent_1br": 12,
-    "budget_1a": 0
+    "budget_1a": 2
    },
    "BE-BRUSSELS": {
     "rent_1br": -3,
-    "budget_1a": -2
+    "budget_1a": 1
    },
    "BG-SOFIA": {
     "rent_1br": 4,
-    "budget_1a": -5
+    "budget_1a": -4
    },
    "DE-BERLIN": {
     "rent_1br": 9,
-    "budget_1a": -8
+    "budget_1a": -7
    },
    "DK-COPENHAGEN": {
     "rent_1br": 0,
@@ -506,11 +506,11 @@
    },
    "ES-MADRID": {
     "rent_1br": -3,
-    "budget_1a": 6
+    "budget_1a": 8
    },
    "EE-TALLINN": {
     "rent_1br": 5,
-    "budget_1a": -5
+    "budget_1a": -3
    },
    "TR-ANKARA": {
     "rent_1br": 28,
@@ -518,30 +518,30 @@
    },
    "IE-DUBLIN": {
     "rent_1br": -1,
-    "budget_1a": -3
+    "budget_1a": -1
    },
    "IT-ROME": {
     "rent_1br": 12,
-    "budget_1a": 5
+    "budget_1a": 8
    },
    "CY-NICOSIA": {
     "rent_1br": 9,
-    "budget_1a": 1
+    "budget_1a": 2
    },
    "LV-RIGA": {
     "rent_1br": 59,
-    "budget_1a": -1
+    "budget_1a": 0
    },
    "LT-VILNIUS": {
     "rent_1br": 20,
-    "budget_1a": 11
+    "budget_1a": 12
    },
    "MD-CHISINAU": {
     "budget_1a": 73
    },
    "NL-THE-HAGUE": {
     "rent_1br": 33,
-    "budget_1a": 3
+    "budget_1a": 4
    },
    "NO-OSLO": {
     "rent_1br": 28,
@@ -549,11 +549,11 @@
    },
    "PL-WARSAW": {
     "rent_1br": -16,
-    "budget_1a": 0
+    "budget_1a": -1
    },
    "PT-LISBON": {
     "rent_1br": 4,
-    "budget_1a": 11
+    "budget_1a": 13
    },
    "RO-BUCHAREST": {
     "rent_1br": 47,
@@ -561,11 +561,11 @@
    },
    "GR-ATHENS": {
     "rent_1br": 92,
-    "budget_1a": 6
+    "budget_1a": 9
    },
    "FR-PARIS": {
     "rent_1br": 10,
-    "budget_1a": -5
+    "budget_1a": -4
    },
    "SK-BRATISLAVA": {
     "rent_1br": 7,
@@ -573,11 +573,11 @@
    },
    "SI-LJUBLJANA": {
     "rent_1br": 3,
-    "budget_1a": 0
+    "budget_1a": 1
    },
    "HU-BUDAPEST": {
     "rent_1br": 44,
-    "budget_1a": 6
+    "budget_1a": 5
    },
    "SE-STOCKHOLM": {
     "rent_1br": 56,

@@ -349,8 +349,9 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
     };
     // Vienna, A2-R6 60%, alone (hand-derived): D = 5000 x 0.6 x 1.543 = 4629, T 925.8, G 1182.88 -> F = 925.8 + 0.5 x 257.08 = 1054.34
     // 2026-12 (market DB): G = recommended rent (Eurostat 2025 survey × HICP actual rentals) 1326.15 -> F = 925.8 + 0.5 x 400.35 = 1125.975,
-    // S = 4629 - 925.8 + 1125.975 = 4829.175; after rent 3503.025; minus living cost 1 adult (Belgium HBS × CC 99.6) 1756.43 -> 1746.595
-    assert.deepEqual(await row('AT-VIENNA'), { S: '4829.18', G: '1326.15', living: '1756.43', left: '1746.60', after: '3503.03' });
+    // S = 4629 - 925.8 + 1125.975 = 4829.175; after rent 3503.025; minus living cost 1 adult (Belgium HBS × CC 99.6, aged with AT HICP to
+    // the latest month — methodology 2026-12-03c D9) 1784.87 -> 1718.155
+    assert.deepEqual(await row('AT-VIENNA'), { S: '4829.18', G: '1326.15', living: '1784.87', left: '1718.16', after: '3503.03' });
     // default order: rows with a full living-cost estimate by data-eur desc, then utilities-only rows (e.g. Ashgabat), then rows without values
     const UTIL_ONLY = 'გამოკლებულია მხოლოდ კომუნალური + ინტერნეტი (სრული ხარჯი Numbeo-ზე არ არის)';
     const tiers = () => table.locator('tbody tr').evaluateAll((trs, note) => trs.map((tr) => {
@@ -395,12 +396,12 @@ test('cities tab (round 9): left in hand per mission, default order by data-eur 
     // profile recomputes. Spouse + child (3 bedrooms): C 2, D = 4629 x 1.14 = 5277.06, T 1055.412, G 2323.08 (live copy 01.12.2026),
     // F = T + 0.5 x 1267.668 = 1689.246, S = 5910.894; after rent 3587.814; minus family-4 budget 3602.92 -> -15.106
     await p.getByTestId('cities-profile-family').selectOption('2');
-    // 2026-12: G = recommended 3-bedroom rent 2334.02; F = T + 0.5 x (G − T); living = 1756.43 × household scale f(2 adults, 1 child) = 2.08 → 3653.37
-    assert.deepEqual(await row('AT-VIENNA'), { S: '5916.36', G: '2334.02', living: '3653.37', left: '-71.03', after: '3582.34' });
+    // 2026-12: G = recommended 3-bedroom rent 2334.02; F = T + 0.5 x (G − T); living = official composition 2a1c (scale v2 2.01, from the exact value) 3587.60
+    assert.deepEqual(await row('AT-VIENNA'), { S: '5916.36', G: '2334.02', living: '3587.60', left: '-5.26', after: '3582.34' });
     // A2-R5 65%, alone: D 5014.75, T 1002.95, F = 1002.95 + 0.5 x 179.93 = 1092.915, S 5104.715; after 3921.835; left 2895.725
     await p.getByTestId('cities-profile-family').selectOption('0');
     await p.getByTestId('cities-profile-position').selectOption('A2-R5');
-    assert.deepEqual(await row('AT-VIENNA'), { S: '5176.35', G: '1326.15', living: '1756.43', left: '2093.77', after: '3850.20' });
+    assert.deepEqual(await row('AT-VIENNA'), { S: '5176.35', G: '1326.15', living: '1784.87', left: '2065.33', after: '3850.20' });
     // housing type (2026-12): 2 bedrooms → recommended 2-bedroom rent (Eurostat; Numbeo has none), tiers still hold
     await p.getByTestId('cities-profile-beds').selectOption('2');
     const RT = JSON.parse(fs.readFileSync(path.join(ROOT, 'src/data/market/runtime.json'), 'utf8'));

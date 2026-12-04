@@ -73,15 +73,24 @@ test('rent: Eurostat survey (exact, ≤ 2 y) × HICP actual rentals June → lat
   assert.ok(M('NL-THE-HAGUE', 'rent_1br').warnings.some((w) => w.startsWith('year_over_year_jump')));
 });
 
-test('living cost: Belgium HBS 2020 × PPP × HICP × CC_ex_rent / 100 × household scale; Brussels 1a ≈ 1763 EUR (lead hand check)', () => {
+test('living cost: Belgium HBS 2020 × PPP × HICP × CC_ex_rent / 100, aged to the latest HICP month (D9) × household scale (v2); Brussels 1763.48 at the CC month', () => {
   const b = M('BE-BRUSSELS', 'budget_ex_rent_1a');
-  assert.equal(b.recommendedValue, '1763.48');
+  const a0 = b.sourceValues.find((s) => s.role === 'age-base'); const a1 = b.sourceValues.find((s) => s.role === 'age-latest');
+  assert.deepEqual([a0.referencePeriod, a0.sourceId], ['2026-07', 'eurostat-hicp']);
+  // lead hand check at the CC reference month (2026-07): 1763.48 EUR; aged with Belgian HICP total to the latest month
+  assert.ok(Math.abs(Number(b.recommendedValue) - 1763.4838 * Number(a1.value) / Number(a0.value)) < 0.011, b.recommendedValue);
   assert.match(b.method, /354‰/);
   for (const [hh, f] of Object.entries(methodology.householdScale.compositions)) {
     const x = M('BE-BRUSSELS', `budget_ex_rent_${hh}`);
     if (!x) continue;
-    assert.ok(Math.abs(Number(x.recommendedValue) - 1763.48 * Number(f)) < 0.02, hh);
+    assert.ok(Math.abs(Number(x.recommendedValue) - Number(b.recommendedValue) * Number(f)) < 0.02, hh);
   }
+  // non-euro EU city: aged in the national currency (ECB monthly rates), same pattern as rents
+  const w = M('PL-WARSAW', 'budget_ex_rent_1a');
+  assert.deepEqual(['age-base', 'age-latest', 'fx-age-base', 'fx-age-latest'].map((r) => !!w.sourceValues.find((s) => s.role === r)), [true, true, true, true]);
+  // outside the EU the coefficient is a cross-check only (D4): low + warning
+  assert.equal(M('US-WASHINGTON', 'budget_ex_rent_1a').confidence, 'low');
+  assert.ok(M('US-WASHINGTON', 'budget_ex_rent_1a').warnings.includes('expat basket at official exchange rate; cross-check only outside the EU'));
   // capital-copy coefficients (Geneva = Bern, San Francisco = Washington) are not used for budgets
   assert.equal(M('CH-GENEVA', 'budget_ex_rent_1a'), undefined);
   assert.equal(M('US-SAN-FRANCISCO', 'budget_ex_rent_1a'), undefined);
@@ -96,7 +105,7 @@ test('ECB conversion: USD cities use the monthly average of the CC reference mon
   const fx = w.sourceValues.find((s) => s.role === 'fx');
   assert.deepEqual([fx.sourceId, fx.referencePeriod], ['ecb-exr', '2026-07']);
   const cc = Number(w.sourceValues.find((s) => s.role === 'primary').value);
-  const be = Number(M('BE-BRUSSELS', 'budget_ex_rent_1a').recommendedValue);
+  const be = 1763.4838; // Brussels at the CC reference month (outside-EU values are not aged — D9 applies to EU cities)
   assert.ok(Math.abs(Number(w.recommendedValue) - be * cc / 100 * Number(fx.value)) < 0.05);
   // pass-through in a foreign currency converted with the daily reference rate
   const t = M('GB-LONDON', 'transport_single');
@@ -180,7 +189,8 @@ test('latestToMarketData: official-only MarketData v2 + metricDetails (Brussels,
   const md = latestToMarketData(committedRuntime, 'BE-BRUSSELS', 'EUR', { now: Date.parse(`${DATE}T00:00:00Z`) });
   assert.ok(validateMarketData(md).ok, validateMarketData(md)?.errors?.join());
   assert.equal(md.rent.recommended.rent_1br.average, M('BE-BRUSSELS', 'rent_1br').recommendedValue);
-  assert.equal(md.budget.single.average, '1763.48');
+  assert.equal(md.budget.single.average, M('BE-BRUSSELS', 'budget_ex_rent_1a').recommendedValue);
+  assert.equal(md.budget.family4.average, M('BE-BRUSSELS', 'budget_ex_rent_2a2c').recommendedValue, 'composition to the cent (D6)');
   assert.equal(md.metricDetails.budget_ex_rent_1a.confidence, 'medium');
   assert.equal(latestToMarketData(committedRuntime, 'BE-BRUSSELS', 'USD'), null, 'no currency conversion in the adapter');
 });

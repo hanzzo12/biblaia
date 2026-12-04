@@ -45,12 +45,17 @@ const diffPct = (a, b) => Math.round(Math.abs(Number(a) / Number(b) - 1) * 1000)
 export function householdFactor(adults, children, methodology = METHODOLOGY) {
   const hs = methodology.householdScale;
   const a = Math.max(1, Math.floor(adults)); const c = Math.max(0, Math.floor(children));
+  const key = compositionKey(a, c);
+  if (key && hs.compositions?.[key]) return hs.compositions[key]; // methodology.json — ერთადერთი წყარო
   const [aw, ad] = rat(hs.adultWeight); const [cw, cd] = rat(hs.childWeight);
   const den = ad * cd;
   const num = den + aw * cd * BigInt(a - 1) + cw * ad * BigInt(c);
   const s = num * 100n / den; // 2 ათწილადი (წონები 2 ათწილადიანია → ზუსტი)
   return `${s / 100n}.${(s % 100n).toString().padStart(2, '0')}`;
 }
+/** (ზრდასრული, ბავშვი) → methodology.householdScale.compositions-ის გასაღები ("1a", "2a1c", …) ან null. @param {number} a @param {number} c */
+export function compositionKey(a, c) { return a >= 1 && a <= 9 && c >= 0 && c <= 9 ? `${a}a${c ? `${c}c` : ''}` : null; }
+
 /**
  * ოჯახის შემადგენლობა: ზრდასრული = მოსამსახურე + მეუღლე + 18+ წევრი; ბავშვი = < 18 (methodology.householdScale.childAge).
  * ასაკი უცნობია → მეუღლე ზრდასრულია, შვილი — ბავშვი, სხვა — ზრდასრული.
@@ -192,25 +197,44 @@ export function mergeWithNumbeo(official, numbeoMd, methodology = METHODOLOGY, n
   const nSv = b ? { ...numbeoSv(N, b.single.average, 'budget'), role: 'cross-check', notes: `Numbeo single × ${k} = ${nCal}${bKind === 'index' ? ' (Numbeo budget estimated from its index)' : ''}` } : null;
   /** @type {any} */
   let bd = null;
+  // EU-ის გარეთ (prc_colc_ext) კოეფიციენტი მხოლოდ გადამოწმებაა (methodology.categories.livingExRent.nonEu, D4)
   const ext = ob ? (ob.warnings || []).some((/** @type {string} */ w) => w.startsWith('cc_outside_eu')) : false;
-  if (ob) {
+  const cmpOk = !!(b && nCal && (bKind === 'own' || bKind === 'index'));
+  const ratio = ob && cmpOk ? Math.abs(Number(ob.recommendedValue) / Number(nCal) - 1) : null;
+  const pct = ratio === null ? null : String(Math.round(ratio * 1000) / 10);
+  const incompatible = () => ({
+    recommendedValue: null, confidence: 'insufficient', incompatible: true, sourceDisagreementPercent: pct,
+    confidenceReason: `official (${ob.recommendedValue}) and calibrated Numbeo (${nCal}${bKind === 'index' ? ', Numbeo budget estimated from its index' : ''}) differ by more than 100% — incompatible (exchange-rate regime or expatriate basket?)`,
+    alternatives: [{ sourceId: ob.sourceValues?.[0]?.sourceId ?? 'eurostat', value: ob.recommendedValue }, { sourceId: 'numbeo', value: nCal }],
+  });
+  if (ob && !ext) {
+    // EU: ოფიციალური — ძირითადი; Numbeo × k — გადამოწმება. > 100% → შეუთავსებელი ყველა შემთხვევაში (D1), მათ შორის ინდექსით შეფასებულ Numbeo-ზე.
     bd = detailFromOfficial(ob);
-    if (b && bKind === 'own' && nCal) {
-      const ratio = Math.abs(Number(ob.recommendedValue) / Number(nCal) - 1);
-      bd.sourceValues.push(nSv);
-      bd.sourceDisagreementPercent = String(Math.round(ratio * 1000) / 10);
-      if (ratio > 1) {
-        Object.assign(bd, { recommendedValue: null, confidence: 'insufficient', incompatible: true,
-          confidenceReason: `official (${ob.recommendedValue}) and calibrated Numbeo (${nCal}) differ by more than 100% — incompatible (exchange-rate regime or expatriate basket?)`,
-          alternatives: [{ sourceId: ob.sourceValues?.[0]?.sourceId ?? 'eurostat', value: ob.recommendedValue }, { sourceId: 'numbeo', value: nCal }] });
-      } else if (ratio <= 0.35) {
-        bd.confidence = ob.stale ? 'low' : ext ? 'medium' : 'high';
-        bd.confidenceReason = `official and calibrated Numbeo agree (${bd.sourceDisagreementPercent}% ≤ 35%)${ext ? '; outside-EU coefficient excludes housing' : ''}`;
-      } else {
-        bd.confidence = ob.stale ? 'low' : ext ? 'low' : 'medium';
-        bd.confidenceReason = `official and calibrated Numbeo differ by ${bd.sourceDisagreementPercent}% (> 35%); official kept`;
-      }
-    } else if (nSv) { bd.sourceValues.push(nSv); bd.warnings.push(`numbeo_not_compared: ${bKind === 'capital' ? 'capital-city data' : 'Numbeo budget estimated from its index'}`); }
+    if (cmpOk) {
+      bd.sourceValues.push(nSv); bd.sourceDisagreementPercent = pct;
+      if (/** @type {number} */ (ratio) > 1) Object.assign(bd, incompatible());
+      else if (bKind === 'index') { bd.confidence = ob.stale || ob.confidence === 'low' ? 'low' : 'medium'; bd.confidenceReason = `official; Numbeo budget estimated from its index (${pct}% apart) — not an independent confirmation`; }
+      else if (/** @type {number} */ (ratio) <= 0.35) { bd.confidence = ob.stale || ob.confidence === 'low' ? 'low' : 'high'; bd.confidenceReason = `official (EU coefficient) and calibrated Numbeo agree (${pct}% ≤ 35%)`; }
+      else { bd.confidence = ob.stale || ob.confidence === 'low' ? 'low' : 'medium'; bd.confidenceReason = `official and calibrated Numbeo differ by ${pct}% (> 35%); official kept`; }
+    } else if (nSv) { bd.sourceValues.push(nSv); bd.warnings.push('numbeo_not_compared: capital-city data'); }
+  } else if (ob && ext) {
+    // EU-ის გარეთ: რეკომენდებული = Numbeo single × k; ოფიციალური — მხოლოდ გადამოწმება
+    const offSv = { ...detailFromOfficial(ob).sourceValues[0], role: 'cross-check', notes: `official coefficient path ${ob.recommendedValue} (expatriate basket at the official exchange rate)` };
+    if (cmpOk && /** @type {number} */ (ratio) > 1) {
+      bd = { ...detailFromOfficial(ob), ...incompatible(), sourceValues: [{ ...nSv, role: 'cross-check' }, offSv], estimated: true };
+    } else if (cmpOk) {
+      const c = bKind === 'own' && /** @type {number} */ (ratio) <= 0.35 ? 'medium' : 'low';
+      bd = {
+        recommendedValue: nCal, currency: N.currency, unit: 'month', confidence: nBudgetStale ? 'low' : c,
+        confidenceReason: `outside the EU: calibrated Numbeo (Numbeo single × ${k}${bKind === 'index' ? ', Numbeo budget estimated from its index' : ''}); official coefficient ${pct}% apart (cross-check only)`,
+        method: `Numbeo single × ${k} (methodology livingExRent.nonEu)`, range: { low: null, high: null, type: null }, referencePeriod: null, retrievedAt: nSv?.retrievedAt ?? null,
+        sourceValues: [{ ...nSv, role: 'primary' }, offSv], sourceDisagreementPercent: pct, estimated: true, fallback: false, stale: nBudgetStale, warnings: [],
+      };
+    } else {
+      // Numbeo-ს საკუთარი ბიუჯეტი არ არის → ოფიციალური კოეფიციენტი, low, გაფრთხილებით
+      bd = detailFromOfficial(ob, { confidence: 'low', confidenceReason: 'outside the EU and no Numbeo budget for this city to cross-check: official coefficient shown at low confidence (expatriate basket at the official exchange rate)' });
+      if (nSv) { bd.sourceValues.push(nSv); bd.warnings.push('numbeo_not_compared: capital-city data'); }
+    }
   } else if (b && nCal) {
     const conf = bKind === 'capital' ? 'insufficient' : 'low';
     bd = {
@@ -224,18 +248,22 @@ export function mergeWithNumbeo(official, numbeoMd, methodology = METHODOLOGY, n
     bd = { recommendedValue: null, currency: ctx.currency, unit: 'month', confidence: 'insufficient', confidenceReason: 'no official coefficient and no Numbeo budget for this city',
       method: null, range: { low: null, high: null, type: null }, referencePeriod: null, retrievedAt: null, sourceValues: [], sourceDisagreementPercent: null, estimated: false, fallback: false, stale: false, warnings: [] };
   }
+  const officialPrimary = !!ob && bd.recommendedValue === ob.recommendedValue && bd.sourceValues[0]?.sourceId !== 'numbeo';
   details.budget_ex_rent_1a = bd;
+  // D6: ოფიციალური შემადგენლობები (ზუსტი მნიშვნელობიდან, consolidate.mjs) — მხოლოდ მაშინ, როცა 1a-ც ოფიციალურია
+  if (officialPrimary) for (const [mk, m] of Object.entries(off)) if (/^budget_ex_rent_(?!1a$)/.test(mk) && /** @type {any} */ (m).recommendedValue) details[mk] = detailFromOfficial(m, { confidence: bd.confidence, confidenceReason: bd.confidenceReason });
   // MarketData.budget (თავსებადობა): single = 1 ზრდასრული, family4 = 2 ზრდ. + 2 ბავშვი (მასშტაბით)
   const v1 = bd.recommendedValue;
   if (v1 && bd.confidence !== 'insufficient') {
     const f4 = householdFactor(2, 2, methodology);
+    const fam4 = details.budget_ex_rent_2a2c?.recommendedValue ?? mul2(v1, f4);
     md.budget = {
-      status: bd.stale ? 'stale' : 'cached', single: { average: v1, low: null, high: null }, family4: { average: mul2(v1, f4), low: null, high: null },
-      sourceUpdatedAt: ob && /^\d{4}(-\d{2})?$/.test(String(ob.referencePeriod)) ? ob.referencePeriod : null,
-      source: ob ? 'consolidated' : 'snapshot', basis: ob ? 'official' : bKind === 'index' ? 'estimated-from-index' : 'numbeo-calibrated', estimated: !ob,
-      ...(ob ? {} : bKind === 'capital' ? { fallback: true } : {}),
+      status: bd.stale ? 'stale' : 'cached', single: { average: v1, low: null, high: null }, family4: { average: fam4, low: null, high: null },
+      sourceUpdatedAt: officialPrimary && /^\d{4}(-\d{2})?$/.test(String(ob.referencePeriod)) ? ob.referencePeriod : null,
+      source: officialPrimary ? 'consolidated' : 'snapshot', basis: officialPrimary ? 'official' : bKind === 'index' ? 'estimated-from-index' : 'numbeo-calibrated', estimated: !officialPrimary,
+      ...(officialPrimary ? {} : bKind === 'capital' ? { fallback: true } : {}),
     };
-    const prov = ob ? makeProvenance(ob.sourceValues?.[0]?.sourceId ?? 'consolidated', ob.retrievedAt, ob.referencePeriod, /S[12]$/.test(String(ob.referencePeriod)) ? 'semiannual' : 'annual')
+    const prov = officialPrimary ? makeProvenance(ob.sourceValues?.[0]?.sourceId ?? 'consolidated', ob.retrievedAt, ob.referencePeriod, /S[12]$/.test(String(ob.referencePeriod)) ? 'semiannual' : 'annual')
       : nBudgetProv;
     if (prov) md.budget.provenance = prov;
   } else if (md.budget) {
@@ -332,7 +360,10 @@ export function householdBudget(md, hh, methodology = METHODOLOGY) {
   const factor = householdFactor(hh.adults, hh.children, methodology);
   if (!d) return { value: null, base: null, factor, confidence: null, estimated: false, insufficient: false, detail: null };
   if (!isPositiveDecimalString(d.recommendedValue) || d.confidence === 'insufficient') return { value: null, base: d.recommendedValue ?? null, factor, confidence: d.confidence, estimated: !!d.estimated, insufficient: true, detail: d };
-  return { value: mul2(d.recommendedValue, factor), base: d.recommendedValue, factor, confidence: d.confidence, estimated: !!d.estimated, insufficient: false, detail: d };
+  // D6: ოფიციალური შემადგენლობის მნიშვნელობა (ზუსტიდან დამრგვალებული) — latest.json-ს ცენტამდე ემთხვევა
+  const key = compositionKey(Math.max(1, hh.adults), Math.max(0, hh.children));
+  const comp = key && key !== '1a' ? md.metricDetails?.[`budget_ex_rent_${key}`]?.recommendedValue : null;
+  return { value: isPositiveDecimalString(comp) ? comp : mul2(d.recommendedValue, factor), base: d.recommendedValue, factor, confidence: d.confidence, estimated: !!d.estimated, insufficient: false, detail: d };
 }
 
 /** მოძველების შემოწმება ოფიციალური მეტრიკისთვის (UI-ს disclosure). @param {any} d @param {number} now */

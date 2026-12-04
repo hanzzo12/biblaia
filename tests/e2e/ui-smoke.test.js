@@ -474,7 +474,7 @@ test('გადმოსაწერი ფაილი (data-standalone) სტ
   const { page, api, pageErrors } = await openStaticHost('dist/rotation-calculator.html');
   // 2026-12: ქირა ივსება რეკომენდებულით (Eurostat × HICP, ჩაშენებული runtime.json); ცხოვრების ხარჯი — ოფიციალური 1 ზრდასრულისთვის
   assert.equal(await viennaAlone(page), '1326.15', 'ქირა ივსება ჩაშენებული რეკომენდებული ქირით');
-  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1746.60');
+  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1718.16'); // 2026-12-03c: living cost aged to the latest HICP month (D9)
   assert.equal(await page.getByTestId('S').getAttribute('data-value'), '4829.18');
   await page.getByTestId('cities-tab').click();
   assert.equal(await page.locator('[data-testid="cities-col-left"]').count(), 80);
@@ -486,7 +486,7 @@ test('გადმოსაწერი ფაილი (data-standalone) სტ
 test('ონლაინ ვერსია სტატიკურ ჰოსტზე (/api → 404): ჩაშენებულ ასლზე გადადის', async () => {
   const { page, api, pageErrors } = await openStaticHost('dist/web/index.html');
   assert.equal(await viennaAlone(page), '1326.15');
-  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1746.60');
+  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1718.16'); // 2026-12-03c: living cost aged to the latest HICP month (D9)
   assert.ok(api.some((u) => u.startsWith('/api/market')), 'ონლაინ ვერსია ჯერ სერვერს მიმართავს');
   assert.deepEqual(pageErrors, []);
   await page.close();

@@ -27,6 +27,8 @@ export const CONSOLIDATION_DEFAULTS = Object.freeze({
 /** ევროზონა (+ BGN/DKK ფიქსირებული კურსი): ქირის HICP-ინდექსაცია EUR-ში კურსის გარეშე სწორია. სხვა ვალუტაზე — არა (კვლევის თვის ECB კურსი ფაილში არ არის). */
 /** ევროს გარეშე ქვეყნების ეროვნული ვალუტა (ECB კოდი) — ქირის ინდექსირებისთვის ეროვნულ ვალუტაში. */
 export const NATIONAL_CURRENCY = { GB: 'GBP', CH: 'CHF', NO: 'NOK', SE: 'SEK', DK: 'DKK', PL: 'PLN', CZ: 'CZK', HU: 'HUF', RO: 'RON', TR: 'TRY', IS: 'ISK', RS: 'RSD', MK: 'MKD', AL: 'ALL', BA: 'BAM', MD: 'MDL' };
+/** D4 — EU-ის გარეთ (prc_colc_ext) ოფიციალური ცხოვრების ხარჯი მხოლოდ გადამოწმებაა. */
+export const NON_EU_WARNING = 'expat basket at official exchange rate; cross-check only outside the EU';
 export const EURO_OR_PEGGED = Object.freeze(['AT', 'BE', 'BG', 'CY', 'DE', 'DK', 'EE', 'ES', 'FI', 'FR', 'GR', 'HR', 'IE', 'IT', 'LT', 'LU', 'LV', 'MT', 'NL', 'PT', 'SI', 'SK']);
 /** გადატანადი ოფიციალური მეტრიკები (latest-ში უცვლელად, ვალუტის გადაყვანით, თუ ECB-ს კურსი აქვს). */
 export const PASS_THROUGH = Object.freeze(['electricity_kwh', 'gas_kwh', 'gas_mcf', 'gas_m3', 'transport_single', 'transport_monthly', 'fuel_litre', 'rent_per_m2', 'idx_rent_change']);
@@ -253,24 +255,38 @@ export function consolidate(p) {
     }
 
     // (2) cc_total / cc_ex_rent — უახლესი (prc_colc_tot exact ↔ prc_colc_ext); capital ასლი → fallback
+    /**
+     * კოეფიციენტის არჩევა + დამაჯერებლობა (methodology.plausibility.correctionCoefficient, D5): იმავე სერიის წინა პერიოდთან
+     * ცვლილება > ±25% → გაფრთხილება cc_jump; > ±50% → მნიშვნელობა არ გამოიყენება, რჩება წინა ვალიდური (low).
+     */
     const ccPick = (metric) => {
       const xs = (mets.get(metric) ?? []).filter((x) => ['eurostat-prc_colc_tot', 'eurostat-prc_colc_ext'].includes(x.sourceId));
       if (!xs.length) return null;
       const refMonth = (x) => (x.sourceId === 'eurostat-prc_colc_tot' ? `${x.o.referencePeriod.slice(0, 4)}-${x.o.referencePeriod.endsWith('S1') ? '01' : '07'}` : `${x.o.referencePeriod}-07`);
       const rank = (x) => `${refMonth(x)}|${x.o.geoMatch === 'exact' ? 1 : 0}|${x.sourceId === 'eurostat-prc_colc_tot' ? 1 : 0}`;
-      const best = xs.reduce((a, x) => (rank(x) > rank(a) ? x : a));
-      return { x: best, refMonth: refMonth(best), ext: best.sourceId === 'eurostat-prc_colc_ext' };
+      const sorted = xs.slice().sort((a, b) => (rank(b) > rank(a) ? 1 : rank(b) < rank(a) ? -1 : 0));
+      const ccw = []; let rejected = false;
+      for (const cand of sorted) {
+        const prev = xs.filter((x) => x.sourceId === cand.sourceId && x.o.geoMatch === cand.o.geoMatch && refMonth(x) < refMonth(cand))
+          .sort((a, b) => (refMonth(b) > refMonth(a) ? 1 : -1))[0];
+        const ch = prev ? Number(cand.o.value) / Number(prev.o.value) - 1 : 0;
+        if (Math.abs(ch) > 0.5) { ccw.push(`cc_jump_rejected: ${cand.sourceId} ${cand.o.referencePeriod} ${(ch * 100).toFixed(0)}% vs ${prev.o.referencePeriod} — previous valid value kept`); rejected = true; warnings.push(`${loc}.${metric}: ${ccw.at(-1)}`); continue; }
+        if (Math.abs(ch) > 0.25) ccw.push(`cc_jump: ${(ch * 100).toFixed(0)}% vs ${prev.o.referencePeriod}`);
+        return { x: cand, refMonth: refMonth(cand), ext: cand.sourceId === 'eurostat-prc_colc_ext', warnings: ccw, rejected };
+      }
+      return null;
     };
     for (const metric of ['cc_total', 'cc_ex_rent']) {
       const c = ccPick(metric); if (!c) continue;
       const capital = c.x.o.geoMatch !== 'exact';
       const stale = staleOf(c.x, c.x.sourceId === 'eurostat-prc_colc_tot' ? 'semiannual' : 'annual');
+      const jump = c.warnings.length > 0;
       metricOut(loc, metric, base({
         recommendedValue: c.x.o.value, currency: null, unit: 'index', base: 'Brussels=100',
-        confidence: capital || stale ? 'low' : 'medium', confidenceReason: capital ? 'capital-city coefficient applied to this station' : stale ? 'stale' : 'official, exact duty station',
+        confidence: capital || stale || jump ? 'low' : 'medium', confidenceReason: capital ? 'capital-city coefficient applied to this station' : stale ? 'stale' : c.rejected ? 'newest coefficient rejected (> ±50% change); previous valid value kept' : jump ? 'large change vs the previous period (> ±25%)' : 'official, exact duty station',
         method: `${c.x.sourceId} ${c.x.o.referencePeriod} (reference ${c.refMonth})${c.ext ? '; outside-EU series excludes housing costs' : ''}`,
         referencePeriod: c.x.o.referencePeriod, retrievedAt: c.x.retrievedAt, sourceValues: [sv(c.x, { role: 'primary' })],
-        fallback: capital, fallbackFrom: capital ? (capitalFor(loc)?.locationId ?? null) : null, stale, warnings: c.ext && metric === 'cc_ex_rent' ? ['cc_outside_eu_excludes_housing'] : [],
+        fallback: capital, fallbackFrom: capital ? (capitalFor(loc)?.locationId ?? null) : null, stale, warnings: [...(c.ext && metric === 'cc_ex_rent' ? ['cc_outside_eu_excludes_housing'] : []), ...c.warnings],
       }));
     }
 
@@ -285,22 +301,45 @@ export function consolidate(p) {
         let v = mulR(mulR(baseline.monthly2020, divR(rat(hx.o.value), baseline.avg2020)), divR(rat(c.x.o.value), [100n, 1n]));
         const svs = [sv(c.x, { role: 'primary' }), ...baseline.inputs.map((x) => sv(x, { role: 'input' })), sv(hx, { role: 'index-latest' }),
           { ...sv(be2020[0], { role: 'index-base' }), value: fmt(baseline.avg2020, 4, true), referencePeriod: '2020', stat: 'computed', notes: 'mean of the 12 monthly HICP values of 2020 (Belgium)' }];
+        // D9 (EU, prc_colc_tot): კოეფიციენტის თვიდან ბოლო HICP თვემდე ქვეყნის HICP total-ით; ევროს გარეშე — ეროვნულ ვალუტაში
+        // (ECB-ის თვიური კურსით CC თვეში → HICP ფარდობა → EUR ბოლო თვის კურსით), იგივე სქემა, რაც ქირისთვის.
+        let agedTo = null;
+        if (!c.ext) {
+          const ht = series(cc, 'hicp_total'); const hFrom = ht.get(c.refMonth); const hTo = lastMonthIn(ht, p.date.slice(0, 7));
+          const ncur = EURO_OR_PEGGED.includes(cc) ? null : NATIONAL_CURRENCY[cc] ?? null;
+          if (!hFrom || !hTo || hTo <= c.refMonth) mw.push(`not_aged: HICP total (${cc}) not available after ${c.refMonth}`);
+          else if (!EURO_OR_PEGGED.includes(cc) && !ncur) mw.push('not_aged: national currency unknown');
+          else {
+            const b = ht.get(hTo); const idx = divR(rat(b.o.value), rat(hFrom.o.value));
+            if (!ncur) { v = mulR(v, idx); svs.push(sv(hFrom, { role: 'age-base' }), sv(b, { role: 'age-latest' })); agedTo = hTo; }
+            else {
+              const f0 = fxMonthly.get(ncur)?.get(c.refMonth); const f1 = fxMonthly.get(ncur)?.get(hTo);
+              if (!f0 || !f1) mw.push(`not_aged: no ECB monthly ${ncur} rate for ${!f0 ? c.refMonth : hTo}`);
+              else { v = divR(mulR(mulR(v, rat(f0.o.value)), idx), rat(f1.o.value)); svs.push(sv(hFrom, { role: 'age-base' }), sv(b, { role: 'age-latest' }), sv(f0, { role: 'fx-age-base' }), sv(f1, { role: 'fx-age-latest' })); agedTo = hTo; }
+            }
+          }
+        }
         if (L.currency !== 'EUR') {
-          const f = fxFor(L.currency, c.refMonth);
+          const fm = agedTo ?? c.refMonth;
+          const f = fxFor(L.currency, fm);
           if (!f) { warnings.push(`${loc}.budget: no ECB monthly rate for ${L.currency}`); v = null; }
-          else { v = mulR(v, rat(f.x.o.value)); svs.push(sv(f.x, { role: 'fx' })); if (!f.exact) mw.push(`fx_month_substituted: ${c.refMonth}→${f.x.o.referencePeriod}`); }
+          else { v = mulR(v, rat(f.x.o.value)); svs.push(sv(f.x, { role: 'fx' })); if (!f.exact) mw.push(`fx_month_substituted: ${fm}→${f.x.o.referencePeriod}`); }
         }
         if (v) {
-          if (c.ext) mw.push('cc_outside_eu_excludes_housing');
+          // D4: EU-ის გარეთ კოეფიციენტი მხოლოდ გადამოწმებაა (methodology.categories.livingExRent.nonEu) — latest-ში low + გაფრთხილება;
+          // რეკომენდებული ითვლება გაშვებისას (Numbeo single × calibrationFactor, market-db.js).
+          if (c.ext) mw.push('cc_outside_eu_excludes_housing', NON_EU_WARNING);
+          mw.push(...c.warnings);
           const stale = staleOf(c.x, c.ext ? 'annual' : 'semiannual');
           for (const metric of M.categories.livingExRent.metrics) {
             const hh = metric.replace('budget_ex_rent_', '');
             if (!scale[hh]) continue;
             const val = fmt(mulR(v, rat(scale[hh])), 2);
+            const conf = stale || c.ext || c.warnings.length ? 'low' : 'medium';
             metricOut(loc, metric, base({
-              recommendedValue: val, currency: L.currency, unit: 'month', confidence: stale ? 'low' : 'medium',
-              confidenceReason: stale ? 'correction coefficient stale' : `official estimate (Eurostat HBS × ${c.ext ? 'outside-EU ' : ''}correction coefficient), no independent cross-check in the repository`,
-              method: `Belgium HBS 2020 one-adult (PPS) × (1 − ${baseline.exclSum}‰ rent/imputed rent/education/insurance) × PPP AIC 2020 / 12 × HICP_BE ${hm}/2020 × CC ${c.x.o.referencePeriod}/100${L.currency !== 'EUR' ? ` × ECB ${L.currency} ${c.refMonth}` : ''} × household scale ${scale[hh]} (${M.householdScale.id})${hh === '1a' ? '' : '; inputs listed under budget_ex_rent_1a'}`,
+              recommendedValue: val, currency: L.currency, unit: 'month', confidence: conf,
+              confidenceReason: stale ? 'correction coefficient stale' : c.ext ? 'outside the EU the coefficient (expatriate basket at the official exchange rate) is a cross-check only; the runtime recommendation uses calibrated Numbeo' : c.warnings.length ? 'correction coefficient changed sharply vs the previous period' : 'official estimate (Eurostat HBS × correction coefficient), no independent cross-check in the repository',
+              method: `Belgium HBS 2020 one-adult (PPS) × (1 − ${baseline.exclSum}‰ rent/imputed rent/education/insurance) × PPP AIC 2020 / 12 × HICP_BE ${hm}/2020 × CC ${c.x.o.referencePeriod}/100${agedTo ? ` × HICP total (${cc}) ${agedTo}/${c.refMonth}` : ''}${L.currency !== 'EUR' ? ` × ECB ${L.currency} ${agedTo ?? c.refMonth}` : ''} × household scale ${scale[hh]} (${M.householdScale.id})${hh === '1a' ? '' : '; inputs listed under budget_ex_rent_1a'}`,
               // ზომა: სრული შემავალი სია მხოლოდ 1a-ზე; შემადგენლობები = 1a × მასშტაბი (+ CC, მიკვლევადობისთვის)
               referencePeriod: c.x.o.referencePeriod, retrievedAt: c.x.retrievedAt, sourceValues: hh === '1a' ? svs : [svs[0]], stale, warnings: mw,
             }));
