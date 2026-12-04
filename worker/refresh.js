@@ -13,7 +13,7 @@
 
 import { APIFY_ACTOR_ID, RANKINGS_INPUT, normalizeApify, pricesQueryFor, cityMatches } from '../src/providers/apify-numbeo-adapter.js';
 import { mdHasValue } from '../src/providers/resolve.js';
-import { checkAgainstReference } from '../src/providers/plausibility.js';
+import { checkPlausibility, applyPlausibility } from '../src/providers/plausibility.js';
 
 export const REFRESH_STATE_KEY = 'refresh:state';
 const API = 'https://api.apify.com/v2';
@@ -239,13 +239,17 @@ async function ingestCityPage(p, st, job, run, token, t, rankingsRun) {
     for (const loc of run.locs) {
       const entry = p.names.locations[loc];
       if (!entry || !(cityMatches(g.city, entry.numbeoCity) || cityMatches(g.city, pricesQueryFor(entry))) || job.written.includes(`${loc}:${run.currency}`)) continue;
-      const md = normalizeApify({ locationId: loc, currency: run.currency, entry, prices: { status: 'ok', items: g.rows }, rankings, fetchedAt });
-      // დამაჯერებლობა: KV-ის წინა ასლი ან მომხმარებლის ასლი (იმავე ვალუტაში). დაუჯერებელი ⇒ არ იწერება, წინა ასლი რჩება.
+      const md0 = normalizeApify({ locationId: loc, currency: run.currency, entry, prices: { status: 'ok', items: g.rows }, rankings, fetchedAt });
+      // დამაჯერებლობა (plausibility.js): ისტორია — KV-ის წინა ვალიდური ჩანაწერი; სხვა წყარო — მომხმარებლის ასლი (იმავე ვალუტაში);
+      // აბსოლუტური ზღვრები. დაუჯერებელი ბლოკი იშლება (დანარჩენი იწერება გაფრთხილებით); ვალუტის/მასშტაბის ან სხვა ქალაქის
+      // ნიმუში ⇒ ჩანაწერი საერთოდ არ იწერება, წინა ასლი რჩება.
       const prev = await p.store.get(p.cacheKey(loc, run.currency));
-      const ref = prev?.data || (p.referenceFor ? p.referenceFor(loc, run.currency) : null);
-      const chk = checkAgainstReference(md, ref);
-      if (chk.implausible) { job.implausible = [...(job.implausible || []), `${loc}:${run.currency}:${chk.reason}`]; continue; }
-      if (mdHasValue(md) && !['wrong_city', 'invalid_response'].includes(md.utilities.status)) {
+      const reference = p.referenceFor ? p.referenceFor(loc, run.currency) : null;
+      const verdict = checkPlausibility(md0, { previous: prev?.data || null, reference, currency: run.currency });
+      if (verdict.implausible) job.implausible = [...(job.implausible || []), `${loc}:${run.currency}:${verdict.record.implausible ? 'record' : verdict.rejectedBlocks.join('+')}:${verdict.reason}`.slice(0, 200)];
+      const md = applyPlausibility(md0, verdict);
+      if (!md) continue;
+      if (mdHasValue(md) && !['wrong_city', 'invalid_response'].includes(md0.utilities.status)) {
         const expiresAt = t + p.cfg.ttl * 1000;
         await p.store.put(p.cacheKey(loc, run.currency), { storedAt: t, expiresAt, data: md }, p.cfg.ttl + p.cfg.staleMax);
         job.written.push(`${loc}:${run.currency}`);

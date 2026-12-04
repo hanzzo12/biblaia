@@ -19,6 +19,7 @@ import {
   MARKET_SCHEMA_VERSION, NUMBEO_BASELINE_KA, toDecimalString, overallStatus, isIsoDateTime, isPartialDate, isSafeUrl,
   isSafeText, compareDecimalStrings, validateMarketData, NUMBEO_ATTRIBUTION_KA,
 } from './market-contract.js';
+import { stampProvenance, makeProvenance, PROVENANCE_ID } from './quality.js';
 
 /** "2026-10-31…" → "31.10.2026". @param {unknown} iso */
 export function formatDateKa(iso) {
@@ -162,5 +163,7 @@ export function snapshotEntryToMarketData(snapshot, locationId, currency) {
     cache: { state: 'snapshot', expiresAt: null },
     warnings,
   };
+  // წარმომავლობა: ასლის მიღების თარიღი; საანგარიშო პერიოდი — Numbeo-ს გვერდის განახლების თვე (sourceUpdatedAt), თუ ცნობილია.
+  stampProvenance(md, () => makeProvenance(PROVENANCE_ID.USER_SNAPSHOT, String(snapshot.source.retrievedAt), sourceUpdatedAt ? sourceUpdatedAt.slice(0, 7) : null));
   return validateMarketData(md).ok ? md : null;
 }

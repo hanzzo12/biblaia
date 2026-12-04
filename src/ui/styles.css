@@ -392,6 +392,7 @@ body.tab-cities [data-open-compare] { visibility: hidden; }
 .ctable thead th { white-space: normal; overflow-wrap: normal; vertical-align: bottom; line-height: 1.25; }
 .ctable thead th.num { max-width: 110px; }
 .ctable .row-note { white-space: normal; max-width: 150px; }
+.ctable .row-warn { display: block; font-size: .68rem; font-weight: 600; color: #b45309; white-space: normal; max-width: 170px; }
 
 /* ძველი / ახალი წესის შედარება */
 .editions { margin: 18px 0 8px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
@@ -424,3 +425,16 @@ body.tab-cities [data-open-compare] { visibility: hidden; }
   .etable td.num { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
   .etable .ed-a { display: none; }
 }
+
+/* სანდოობის ნიშანი და „წყარო და სანდოობა“ (ბაზრის მონაცემები) */
+.cbadge { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: .64rem; font-weight: 600; line-height: 1.5; vertical-align: middle; border: 1px solid var(--line); color: var(--muted); background: var(--soft); }
+.cbadge.c-high { color: var(--ok); border-color: #a7f3d0; background: #ecfdf5; }
+.cbadge.c-medium { color: #1d4ed8; border-color: #bfdbfe; background: #eff6ff; }
+.cbadge.c-low { color: #b45309; border-color: #fde68a; background: #fffbeb; }
+.cbadge.c-insufficient { color: var(--err); border-color: #fecaca; background: #fef2f2; }
+.msrc { margin: 6px 0 2px; font-size: .74rem; }
+.msrc summary { cursor: pointer; color: var(--accent); }
+.msrc-m { margin: 6px 0 8px; padding-left: 8px; border-left: 2px solid var(--line); }
+.msrc-h { margin: 0 0 2px; }
+.msrc-l { margin: 2px 0; padding-left: 16px; }
+.msrc-l li { margin: 1px 0; overflow-wrap: anywhere; }

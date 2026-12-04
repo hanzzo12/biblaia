@@ -42,7 +42,7 @@ function mockApifyRest({ startStatus = 201, pollsUntilDone = 1, finalStatus = {}
 }
 function setup(opts = {}, env = {}) {
   const clock = { t: T0 }; const kv = mkKv(clock); const f = mockApifyRest(opts);
-  const w = createWorker({ names: SYNTHETIC_NAMES, snapshot: null, apifySnapshot: null, locationCurrencies: LOC_CUR, fetchImpl: f, now: () => clock.t, log: () => {} });
+  const w = createWorker({ names: SYNTHETIC_NAMES, snapshot: null, apifySnapshot: null, runtime: null, locationCurrencies: LOC_CUR, fetchImpl: f, now: () => clock.t, log: () => {} });
   const e = { MARKET_CACHE: kv, APIFY_TOKEN: FAKE_TOKEN, MARKET_PROVIDER: 'apify', MARKET_REFRESH_PAGE_ROWS: '10', MARKET_FIRST_REFRESH_AFTER: '2026-01-01', ...env };
   const tick = () => w.scheduled({ cron: '*/15 * * * *', scheduledTime: clock.t }, e, { waitUntil() {} });
   const state = async () => JSON.parse(kv.m.get(REFRESH_STATE_KEY)?.v || 'null');
@@ -172,4 +172,55 @@ test('a FAILED batch (actor stops at a missing city) still ingests the rows it r
   const st = await s.state();
   assert.ok(st.summary.failedRuns.some((x) => x.startsWith('city_prices:EUR:FAILED')));
   assert.ok(s.kv.m.has(cacheKey('AT-VIENNA', 'EUR')), 'rows returned before the failure are kept');
+});
+
+// ---- 2026-12 data quality: plausibility per category (history = previous KV entry) ----
+import { normalizeApify } from '../../src/providers/apify-numbeo-adapter.js';
+import { ITEMS } from '../providers/fixtures/apify-synthetic.js';
+
+/** previous KV entry for Vienna with every price × factor (rent only, when rentOnly). */
+function previousVienna(factor, { rentOnly = false } = {}) {
+  const override = Object.fromEntries(ITEMS.filter(([c]) => !rentOnly || c === 'Rent Per Month').map(([, item, price]) => [item, Math.round(price * factor * 100) / 100]));
+  const data = normalizeApify({ locationId: 'AT-VIENNA', currency: 'EUR', entry: SYNTHETIC_NAMES.locations['AT-VIENNA'], prices: { status: 'ok', items: flatPrices({ override }) }, rankings: { status: 'disabled' }, fetchedAt: '2026-10-04T10:00:00Z' });
+  return { storedAt: T0 - 31 * DAY, expiresAt: T0 - DAY, data };
+}
+async function runCycle(s) {
+  await s.tick(); let r; let n = 0;
+  do { s.clock.t += MIN15; r = await s.tick(); n++; } while (r.action !== 'finished' && n < 40);
+  return s.state();
+}
+
+test('refresh: one implausible block (rent ×3 vs previous) is dropped, other blocks are written with implausible_value', async () => {
+  const s = setup();
+  await s.kv.put(cacheKey('AT-VIENNA', 'EUR'), JSON.stringify(previousVienna(1 / 3, { rentOnly: true })), { expirationTtl: 400 * 86400 });
+  const st = await runCycle(s);
+  assert.ok(st.summary.implausible.some((x) => x.startsWith('AT-VIENNA:EUR:rent:')), st.summary.implausible.join());
+  const e = JSON.parse(s.kv.m.get(cacheKey('AT-VIENNA', 'EUR')).v);
+  assert.ok(validateMarketData(e.data).ok, validateMarketData(e.data).errors.join());
+  assert.equal(e.data.rent.items.centre_1br, null, 'rent rejected');
+  assert.equal(e.data.rent.rentIndex, '30.2', 'rent index (other source: rankings) kept');
+  assert.equal(e.data.utilities.basic85m2.average, '210.5', 'utilities kept');
+  assert.equal(e.data.restaurants.inexpensiveMeal.average, '15', 'restaurants kept');
+  assert.ok(e.data.warnings.some((w) => w.code === 'implausible_value' && /ქირა/.test(w.message_ka)));
+});
+
+test('refresh: all categories shifted by a similar large factor (currency/scale) → whole record rejected, previous entry kept', async () => {
+  const s = setup();
+  const prev = previousVienna(1 / 10);
+  await s.kv.put(cacheKey('AT-VIENNA', 'EUR'), JSON.stringify(prev), { expirationTtl: 400 * 86400 });
+  const st = await runCycle(s);
+  assert.ok(st.summary.implausible.some((x) => x.startsWith('AT-VIENNA:EUR:record:') && x.includes('currency_or_scale')), st.summary.implausible.join());
+  const e = JSON.parse(s.kv.m.get(cacheKey('AT-VIENNA', 'EUR')).v);
+  assert.equal(e.data.rent.items.centre_1br.average, prev.data.rent.items.centre_1br.average, 'previous valid entry untouched');
+  assert.ok(st.summary.citiesEmpty.includes('AT-VIENNA:EUR'));
+});
+
+test('refresh: normal month-to-month change (+10%) passes; written blocks carry provenance', async () => {
+  const s = setup();
+  await s.kv.put(cacheKey('AT-VIENNA', 'EUR'), JSON.stringify(previousVienna(1 / 1.1)), { expirationTtl: 400 * 86400 });
+  const st = await runCycle(s);
+  assert.ok(!(st.summary.implausible || []).some((x) => x.startsWith('AT-VIENNA')));
+  const e = JSON.parse(s.kv.m.get(cacheKey('AT-VIENNA', 'EUR')).v);
+  assert.equal(e.data.rent.items.centre_1br.average, '1234.56');
+  assert.deepEqual(e.data.rent.provenance, { id: 'numbeo-apify', retrievedAt: e.data.fetchedAt.slice(0, 10), referencePeriod: null });
 });

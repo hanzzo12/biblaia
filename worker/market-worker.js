@@ -24,10 +24,11 @@ import normative from '../src/data/normative-data.json' with { type: 'json' };
 import realSnapshot from '../src/data/market-snapshot.json' with { type: 'json' };
 import realApifySnapshot from '../src/data/market-apify-snapshot.json' with { type: 'json' };
 import { snapshotEntryToMarketData } from '../src/providers/snapshot.js';
-import { apifySnapshotEntryToMarketData } from '../src/providers/apify-snapshot.js';
 import { missionLocations, buildSummaryRow, snapshotLayers, SUMMARY_SCHEMA_VERSION } from '../src/providers/summary.js';
-import { composeMarketData, capitalFor } from '../src/providers/resolve.js';
-import { applyEstimatedBudget, estimateBudget } from '../src/providers/budget.js';
+import { capitalFor } from '../src/providers/resolve.js';
+import { estimateBudget } from '../src/providers/budget.js';
+import { buildMarketData, METHODOLOGY } from '../src/providers/market-db.js';
+import realRuntime from '../src/data/market/runtime.json' with { type: 'json' };
 import { runRefreshTick, readRefreshState, REFRESH_STATE_KEY } from './refresh.js';
 
 const JSON_HEADERS = Object.freeze({
@@ -113,6 +114,9 @@ export function createWorker(deps = {}) {
   const names = deps.names || realNames;
   const snapshot = 'snapshot' in deps ? deps.snapshot : realSnapshot;
   const apifySnapshot = 'apifySnapshot' in deps ? deps.apifySnapshot : realApifySnapshot;
+  /** ოფიციალური ბაზა (მხოლოდ გავრცელებადი წყაროები; scripts/market/consolidate.mjs). */
+  const runtime = 'runtime' in deps ? deps.runtime : realRuntime;
+  const methodology = deps.methodology || METHODOLOGY;
   /** @type {Record<string, string[]>} ლოკაცია → მისიების დაფინანსების ვალუტები (cron-ის ბათჩებისთვის). */
   const locationCurrencies = deps.locationCurrencies || (normative.missions || []).reduce((/** @type {Record<string, string[]>} */ acc, /** @type {any} */ m) => {
     if (m.locationId && m.fundingCurrency) { const a = (acc[m.locationId] ??= []); if (!a.includes(m.fundingCurrency)) a.push(m.fundingCurrency); }
@@ -232,20 +236,16 @@ export function createWorker(deps = {}) {
     }
     if (!primary && usable(cached)) primary = staleOf(cached);
 
-    // ასლი და დედაქალაქის წესი (contracts.md §9).
-    const layers = (/** @type {string} */ l) => ({
-      apifySnapshot: apifySnapshot ? apifySnapshotEntryToMarketData(apifySnapshot, l, cur) : null,
-      ownSnapshot: snapshot ? snapshotEntryToMarketData(snapshot, l, cur) : null,
-    });
+    // Numbeo ფენები (KV → Apify-ის ასლი → მომხმარებლის ასლი → დედაქალაქი) + ოფიციალური ბაზა (runtime.json) — იგივე
+    // buildMarketData, რასაც ოფლაინ HTML იყენებს (src/providers/market-db.js); მოძველება — Worker-ის საათით.
     const capInfo = capitalFor(loc);
-    let capital = null;
+    let capitalPrimary = null;
     if (capInfo) {
       const ce = await store.get(cacheKey(capInfo.locationId, cur));
-      const capPrimary = fresh(ce) ? hitOf(ce) : usable(ce) ? staleOf(ce) : null;
-      capital = { ...capInfo, md: composeMarketData({ locationId: capInfo.locationId, primary: capPrimary, ...layers(capInfo.locationId) }) };
+      capitalPrimary = fresh(ce) ? hitOf(ce) : usable(ce) ? staleOf(ce) : null;
     }
     /** @type {any} */
-    let md = applyEstimatedBudget(composeMarketData({ locationId: loc, primary, ...layers(loc), capital }), snapshot);
+    let md = buildMarketData({ locationId: loc, currency: /** @type {'EUR'|'USD'} */ (cur), primary, capitalPrimary, userSnapshot: snapshot, apifySnapshot, runtime, methodology, now: now() });
     let httpStatus = 200;
     if (!md) {
       if (limited) {

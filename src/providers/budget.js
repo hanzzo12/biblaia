@@ -10,6 +10,7 @@
  */
 import { STATUSES_WITH_VALUE, toDecimalString } from './market-contract.js';
 import { parseRate } from './snapshot.js';
+import { makeProvenance, dayOf, PROVENANCE_ID } from './quality.js';
 
 export const BUDGET_ESTIMATE_MESSAGE_KA = '≈ შეფასებულია Numbeo-ს ინდექსით: ნიუ-იორკის ხარჯი × ინდექსი / 100';
 
@@ -103,9 +104,12 @@ export function applyEstimatedBudget(md, userSnapshot) {
   const est = estimateBudget(userSnapshot, ix.costOfLiving, md.currency);
   if (!est) return md;
   const out = structuredClone(md);
+  // წარმომავლობა: შეფასება ორ წყაროს ეყრდნობა (ინდექსი + მომხმარებლის ასლის ბიუჯეტები) — თარიღი უფრო ძველისაა.
+  const dates = [dayOf(ix.provenance?.retrievedAt) || dayOf(md.fetchedAt), dayOf(userSnapshot?.source?.retrievedAt)].filter(Boolean).sort();
+  const provenance = makeProvenance(PROVENANCE_ID.INDEX_ESTIMATE, dates[0], ix.provenance?.referencePeriod ?? null);
   out.budget = {
     status: ix.status === 'partial' ? 'cached' : ix.status, ...est, sourceUpdatedAt: null, source: 'snapshot',
-    basis: 'estimated-from-index', estimated: true, ...(ix.fallback ? { fallback: true } : {}),
+    basis: 'estimated-from-index', estimated: true, ...(ix.fallback ? { fallback: true } : {}), ...(provenance ? { provenance } : {}),
   };
   if (!out.warnings.some((/** @type {any} */ w) => w.code === 'budget_estimated')) out.warnings.push({ code: 'budget_estimated', message_ka: BUDGET_ESTIMATE_MESSAGE_KA });
   return out;

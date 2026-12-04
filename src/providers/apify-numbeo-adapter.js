@@ -22,6 +22,7 @@ import {
   MARKET_SCHEMA_VERSION, NUMBEO_BASELINE_KA, createEmptyMarketData, validateMarketData, toDecimalString,
   sumDecimalStrings, compareDecimalStrings, overallStatus, DEFAULT_ALLOWED_CURRENCIES,
 } from './market-contract.js';
+import { stampProvenance, makeProvenance, PROVENANCE_ID } from './quality.js';
 
 export const APIFY_ACTOR_ID = 'automation-lab~numbeo-scraper';
 export const APIFY_SYNC_URL = `https://api.apify.com/v2/acts/${APIFY_ACTOR_ID}/run-sync-get-dataset-items`;
@@ -73,34 +74,100 @@ export const ITEM_DEFS = Object.freeze({
 /** სურსათის კალათიდან გამორიცხული (ალკოჰოლი, თამბაქო) — ზუსტი სახელები + საკვანძო სიტყვები. */
 export const GROCERY_EXCLUDED_NAMES = Object.freeze(['Bottle of Wine (Mid-Range)', 'Domestic Beer (0.5 Liter Bottle)', 'Imported Beer (0.33 Liter Bottle)', 'Cigarettes (Pack of 20, Marlboro)']);
 /**
- * Numbeo ზოგჯერ აბრუნებს იმპერიულ ერთეულებს (რეალური გაშვება 2026-11-04: „(1 lb)“, „(1 lb Loaf)“, „(50 oz)“).
- * კალათა ყოველთვის მეტრულია (როგორც მომხმარებლის ასლში: 1 კგ, 500 გ პური, 1.5 ლ წყალი) — ფასი გადაიყვანება ზუსტი
- * კოეფიციენტით; უცნობი იმპერიული ერთეული → არ ჯამდება (itemsMissing).
+ * Numbeo ზოგჯერ აბრუნებს იმპერიულ ერთეულებს (რეალური გაშვება 2026-11-04: „(1 lb)“, „(1 lb Loaf)“, „(50 oz)“) ან სხვა
+ * რაოდენობას (მაგ. „(500 g)“ ქათმისთვის, „(6)“ კვერცხისთვის). კალათა ყოველთვის კანონიკურ რაოდენობაშია (როგორც
+ * მომხმარებლის ასლში: 1 კგ, 500 გ პური, 1 ლ რძე, 1.5 ლ წყალი, 12 კვერცხი) — ფასი გადაიყვანება ზუსტი რაციონალით:
+ * ფასი × კანონიკური / მითითებული. ცნობილი ერთეული უცნობი/შეუთავსებელი რაოდენობით → არ ჯამდება (itemsMissing);
+ * უცნობი ერთეული: მეტრული — როგორც არის; იმპერიული → არ ჯამდება.
  */
-export const GROCERY_UNIT_FACTORS = Object.freeze([
-  [/\(1 lb Loaf\)/i, '1.10231131'], // 1 lb → 500 გ (500 / 453.59237)
-  [/\(1 lb\)/i, '2.20462262'], // 1 lb → 1 კგ
-  [/^Bottled Water \(50 oz\)/i, '1.01442058'], // 50 US fl oz (1.47868 ლ) → 1.5 ლ
+/** @type {ReadonlyArray<[RegExp, { dim: 'mass'|'volume'|'count', qty: string }]>} */
+export const GROCERY_CANONICAL = Object.freeze([
+  [/\b(bread|loaf)\b/i, { dim: 'mass', qty: '0.5' }],
+  [/\bwater\b/i, { dim: 'volume', qty: '1.5' }],
+  [/\bmilk\b/i, { dim: 'volume', qty: '1' }],
+  [/\beggs?\b/i, { dim: 'count', qty: '12' }],
+  [/\blettuce\b/i, { dim: 'count', qty: '1' }],
+  [/\b(rice|cheese|chicken|beef|meat|apples?|bananas?|oranges?|tomato(es)?|potato(es)?|onions?)\b/i, { dim: 'mass', qty: '1' }],
 ]);
-const IMPERIAL_RE = /\b\d+(?:\.\d+)?\s*(?:lb|oz)\b/i;
-
-/** ათწილადი × კოეფიციენტი, ზუსტად, დამრგვალება 2 ათწილადამდე (half-up). @param {string} a @param {string} f */
-export function mulDecimal2(a, f) {
-  const [ai, af = ''] = a.split('.'); const [fi, ff = ''] = f.split('.');
-  const num = BigInt(ai + af) * BigInt(fi + ff) * 100n;
-  const den = 10n ** BigInt(af.length + ff.length);
-  let n = num / den;
+/** ერთეული → [მრიცხველი, მნიშვნელი] საბაზისო ერთეულში (კგ / ლ). ზუსტი განმარტებებით: 1 lb = 0.45359237 kg, 1 oz = 28.349523125 g, 1 US fl oz = 29.5735295625 ml. */
+const UNIT_TO_BASE = Object.freeze({
+  kg: { dim: 'mass', r: [1n, 1n] }, g: { dim: 'mass', r: [1n, 1000n] }, lb: { dim: 'mass', r: [45359237n, 100000000n] },
+  oz: { dim: 'mass', r: [28349523125n, 1000000000000n] },
+  l: { dim: 'volume', r: [1n, 1n] }, ml: { dim: 'volume', r: [1n, 1000n] }, cl: { dim: 'volume', r: [1n, 100n] },
+  floz: { dim: 'volume', r: [295735295625n, 10000000000000n] }, gal: { dim: 'volume', r: [3785411784n, 1000000000n] },
+});
+const QTY_RE = /(\d+(?:[.,]\d+)?)\s*(kilograms?|kgs?|grams?|gr|g|pounds?|lbs?|lb|fl\.?\s*oz|ounces?|oz|liters?|litres?|ltr|l|ml|cl|gallons?|gal)\b/i;
+const IMPERIAL_RE = /\b\d+(?:[.,]\d+)?\s*(?:lbs?|oz|ounces?|pounds?|gal|gallons?|pints?|pt|quarts?|qt)\b/i;
+/** @param {string} u */
+function unitKey(u) {
+  const x = u.toLowerCase().replace(/[\s.]/g, '');
+  if (/^(kilograms?|kgs?)$/.test(x)) return 'kg';
+  if (/^(grams?|gr|g)$/.test(x)) return 'g';
+  if (/^(pounds?|lbs?)$/.test(x)) return 'lb';
+  if (x === 'floz') return 'floz';
+  if (/^(ounces?|oz)$/.test(x)) return 'oz';
+  if (/^(liters?|litres?|ltr|l)$/.test(x)) return 'l';
+  if (/^(gallons?|gal)$/.test(x)) return 'gal';
+  return x; // ml, cl
+}
+/** @param {string} d @returns {[bigint, bigint]} */
+function ratOf(d) { const [i, f = ''] = d.split('.'); return [BigInt(i + f), 10n ** BigInt(f.length)]; }
+/** @param {[bigint, bigint]} r */
+function round2r([num0, den]) {
+  const num = num0 * 100n; let n = num / den;
   if ((num % den) * 2n >= den) n += 1n;
   return n === 0n ? null : `${n / 100n}.${(n % 100n).toString().padStart(2, '0')}`;
 }
 
-/** სურსათის ერთეულის მეტრული ფასი ან null. @param {{ item: string, average: unknown }} r */
+/**
+ * სურსათის ერთეულის რაოდენობის კოეფიციენტი კანონიკურამდე. → [p, q] (ფასი × p/q), 'none' (გადაყვანა არ სჭირდება) ან null (ვერ გადაიყვანება).
+ * @param {string} item @returns {[bigint, bigint]|'none'|null}
+ */
+export function groceryUnitFactor(item) {
+  const name = String(item);
+  const canon = GROCERY_CANONICAL.find(([re]) => re.test(name))?.[1] ?? null;
+  const m = QTY_RE.exec(name);
+  if (canon && canon.dim === 'count') {
+    if (canon.qty === '1') return 'none';
+    const c = /\((\d+)\b/.exec(name) || /\b(\d+)\s*(?:pcs|pieces|eggs)\b/i.exec(name);
+    const dozen = /\bdozen\b/i.test(name);
+    const n = dozen ? 12n : c ? BigInt(c[1]) : null;
+    if (n === null) return 'none';
+    if (n === 0n) return null;
+    const [cn, cd] = ratOf(canon.qty);
+    return cn * 1n === n * cd ? 'none' : [cn, cd * n];
+  }
+  if (!m) return IMPERIAL_RE.test(name) ? null : 'none';
+  const qty = m[1].replace(',', '.');
+  let u = unitKey(m[2]);
+  if (u === 'oz' && canon?.dim === 'volume') u = 'floz'; // სითხე: US fluid ounce
+  const unit = /** @type {any} */ (UNIT_TO_BASE)[u];
+  if (!unit) return null;
+  if (!canon) return u === 'lb' || u === 'oz' || u === 'floz' || u === 'gal' ? null : 'none'; // უცნობი ერთეული: მეტრული — როგორც არის
+  if (unit.dim !== canon.dim) return null;
+  const [qn, qd] = ratOf(qty);
+  if (qn === 0n) return null;
+  const [cn, cd] = ratOf(canon.qty);
+  // factor = canon / (qty × unit)
+  const p = cn * qd * unit.r[1]; const q = cd * qn * unit.r[0];
+  return p === q ? 'none' : [p, q];
+}
+
+/** სურსათის ერთეულის კანონიკური ფასი ან null. @param {{ item: string, average: unknown }} r */
 function metricGroceryPrice(r) {
   const v = toDecimalString(r.average);
   if (v === null) return null;
-  if (!IMPERIAL_RE.test(String(r.item))) return v;
-  const hit = GROCERY_UNIT_FACTORS.find(([re]) => re.test(String(r.item)));
-  return hit ? mulDecimal2(v, hit[1]) : null;
+  const f = groceryUnitFactor(r.item);
+  if (f === null) return null;
+  if (f === 'none') return v;
+  const [n, d] = ratOf(v);
+  return round2r([n * f[0], d * f[1]]);
+}
+
+/** @deprecated თავსებადობა: ათწილადი × ათწილადი კოეფიციენტი, ზუსტად, 2 ათწილადამდე (half-up). @param {string} a @param {string} f */
+export function mulDecimal2(a, f) {
+  const [an, ad] = ratOf(a); const [fn, fd] = ratOf(f);
+  return round2r([an * fn, ad * fd]);
 }
 
 const EXCLUDED_RE = /\b(wine|beer|cigarette|cigarettes|tobacco|vodka|whisky|whiskey|spirits)\b/i;
@@ -135,6 +202,31 @@ export function cityMatches(/** @type {unknown} */ got, /** @type {string} */ wa
   if (!a || !b) return false;
   return a === b || a.startsWith(b + ',') || b.startsWith(a + ',');
 }
+/**
+ * ქალაქის იდენტობა: სახელი (Numbeo-ს ან actor-ის შესავალი) + ქვეყანა. სუფიქსი „, X“, რომელიც მოთხოვნილ სახელში არ არის,
+ * უნდა იყოს მოსალოდნელი ქვეყანა (ან აშშ-ის შტატი, თუ ქალაქი აშშ-შია): „Vienna, VA“ ≠ ვენა (AT), „Odessa, TX“ ≠ ოდესა (UA).
+ * სტრიქონის ქვეყანა (თუ მითითებულია) უნდა ემთხვეოდეს `numbeoCountry`-ს.
+ * @param {{ city: unknown, country?: unknown }} row
+ * @param {{ numbeoCity: string, pricesQuery?: string, numbeoCountry?: string|null, countryCode?: string|null }} entry
+ */
+export function cityIdentityOk(row, entry) {
+  const wants = [entry.numbeoCity, pricesQueryFor(entry)];
+  const got = normCity(row.city);
+  const country = entry.numbeoCountry ? normCity(entry.numbeoCountry) : null;
+  const okName = wants.some((w) => {
+    if (!cityMatches(row.city, w)) return false;
+    const want = normCity(w);
+    if (got === want || want.startsWith(got + ',')) return true;
+    const suffix = got.slice(want.length + 1).trim(); // got = "<want>,<suffix>"
+    if (country && suffix === country) return true;
+    if (/^[a-z]{2}$/.test(suffix)) return entry.countryCode === 'US' || country === 'united states';
+    return !country; // ქვეყანა უცნობია — სხვა სუფიქსს ვერ შევამოწმებთ
+  });
+  if (!okName) return false;
+  const rc = typeof row.country === 'string' ? row.country.trim() : '';
+  return !country || !rc || normCity(rc) === country;
+}
+
 /** @param {unknown} c */
 function normCurrency(c) {
   if (typeof c !== 'string') return null;
@@ -310,10 +402,8 @@ export function normalizeApify(p) {
     else {
       const withCity = rows.filter((r) => typeof r.city === 'string' && r.city.trim());
       // ქალაქი ემთხვევა Numbeo-ს სახელს ან actor-ის შესავალ სახელს (მაგ. Ganja → „Gence“, 2026-11-04).
-      const cityOk = (/** @type {any} */ r) => cityMatches(r.city, entry.numbeoCity) || cityMatches(r.city, pricesQueryFor(entry));
-      // ქვეყნის შემოწმება: „Odessa“ actor-მა ტეხასის ოდესა დააბრუნა (2026-11-04) — სხვა ქვეყნის სტრიქონი არ არის ჩვენი.
-      const countryOk = (/** @type {any} */ r) => !entry.numbeoCountry || typeof r.country !== 'string' || !r.country.trim() || normCity(r.country) === normCity(entry.numbeoCountry);
-      const own = withCity.length ? withCity.filter((r) => cityOk(r) && countryOk(r)) : rows;
+      // ქვეყნის შემოწმება: „Odessa“ actor-მა ტეხასის ოდესა დააბრუნა (2026-11-04) — სხვა ქვეყნის/შტატის სტრიქონი არ არის ჩვენი.
+      const own = withCity.length ? withCity.filter((r) => cityIdentityOk(r, entry)) : rows;
       if (!withCity.length) warnings.add('city_name_unverified');
       if (withCity.length && own.length === 0) pStatus = 'wrong_city';
       else {
@@ -382,6 +472,8 @@ export function normalizeApify(p) {
     cache: { state: 'miss', expiresAt: null },
     warnings: [...warnings].map((code) => ({ code })),
   };
+  // წარმომავლობა თითო ბლოკზე (quality.js): ფასები — მიღების დღე; ინდექსები — rankings-ის პერიოდი (თუ ცნობილია).
+  stampProvenance(data, (k) => makeProvenance(PROVENANCE_ID.LIVE, p.fetchedAt, k === 'indices' ? ix.period : null));
   return data;
 }
 

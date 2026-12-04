@@ -1,0 +1,167 @@
+{
+  "schemaVersion": 1,
+  "version": "2026-12-04",
+  "note": "კატეგორიების წესები, სანდოობის კრიტერიუმები და ოჯახის მასშტაბი — scripts/market/consolidate.mjs და src/providers/market-db.js ამას კითხულობს. ადამიანისთვის: docs/market-data/methodology.md.",
+  "licenceBoundary": {
+    "rule": "latest.json შეიცავს მხოლოდ გასავრცელებლად ნებადართულ წყაროებს (sources.json → redistributionAllowed=true). Numbeo (redistributionAllowed=false; არსებული ფაილები რჩება მომხმარებლის გადაწყვეტილებამდე) ერთვება მხოლოდ გაშვებისას (runtime) იმავე წესებით ონლაინ და ოფლაინ. ICSC და სხვა 'unclear' — მხოლოდ შიდა შემოწმება, რეპოში არ ინახება.",
+    "numbeoSnapshotFiles": [
+      "src/data/market-live-snapshot.json",
+      "src/data/market-apify-snapshot.json",
+      "src/data/market-snapshot.json"
+    ]
+  },
+  "freshness": {
+    "monthlySourceStaleDays": 45,
+    "annualSourceStaleMonthsAfterReference": 18,
+    "eurostatRentMaxAgeYears": 2,
+    "numbeoNoDateConfidenceCap": "medium"
+  },
+  "householdScale": {
+    "id": "hbs2020-eu27-calibrated-v2",
+    "formula": "f(a, c) = 1 + adultWeight × (a − 1) + childWeight × c, a ≥ 1",
+    "adultWeight": "0.65",
+    "childWeight": "0.36",
+    "derivation": "Eurostat HBS 2020 (hbs_exp_t134 × (1 − hbs_str_t224 CP041+CP042+CP10+CP125) — იგივე გამორიცხვები, რაც ცხოვრების ხარჯში), EU-27-ის წევრი ქვეყნები სრული მონაცემით (24; PT, RO, SE — სტრუქტურის წილები არ არის; აგრეგატი EU27_2020 და არაწევრები ME, MK, NO, RS, TR არ შედის), მედიანა ერთი ზრდასრულის მიმართ: ორი ზრდასრული 1.653, ორი ზრდასრული ბავშვებით 2.301, ერთი ზრდასრული ბავშვებით 1.514; ბავშვების საშუალო რაოდენობა (lfst_hhantych 2020, EU27): წყვილი ბავშვებით 3.8 პირი → 1.8 ბავშვი. adultWeight = 0.653 ≈ 0.65, childWeight = (2.301 − 1.653)/1.8 = 0.360 ≈ 0.36. შემოწმება: 1 + 1.5 × 0.36 = 1.54 vs დაკვირვება 1.514 (+2%). v1 (მხოლოდ ქირის გამორიცხვით) იძლეოდა 0.67/0.41.",
+    "compositions": {
+      "1a": "1.00",
+      "2a": "1.65",
+      "1a1c": "1.36",
+      "2a1c": "2.01",
+      "2a2c": "2.37",
+      "2a3c": "2.73"
+    },
+    "sensitivity": {
+      "oecdModified": {
+        "1a": "1.00",
+        "2a": "1.50",
+        "1a1c": "1.30",
+        "2a1c": "1.80",
+        "2a2c": "2.10"
+      },
+      "hbsCountryRange": {
+        "2a": [
+          "1.438",
+          "2.020"
+        ],
+        "2a_with_children": [
+          "1.975",
+          "2.987"
+        ]
+      },
+      "numbeoFamily4ToSingleMedian": "≈3.5 (Numbeo-ის საკუთარი შეფასება, თითქმის წრფივი)"
+    },
+    "childAge": "ბავშვი = < 18 წ. (HBS 'dependent children'); 18+ — ზრდასრული."
+  },
+  "categories": {
+    "rent": {
+      "metrics": [
+        "rent_1br",
+        "rent_2br",
+        "rent_3br"
+      ],
+      "target": "უსაფრთხო, კარგ უბანში, საშუალო/კარგი ხარისხის, არაფუფუნების ბინა საერთაშორისო თანამშრომლისთვის (Eurostat-ის სააგენტოს კვლევის განმარტება: 'good to very good, not luxurious', ავეჯის გარეშე, კომუნალურის გარეშე).",
+      "primary": "eurostat-prc_colc_rents (geoMatch exact, reference year ≤ eurostatRentMaxAgeYears) — უახლესი წლის მნიშვნელობა, ინდექსირებული ქვეყნის HICP-ის ქირის ინდექსით (CP041) გამოკითხვის თვიდან (ივნისი) ბოლო ხელმისაწვდომ თვემდე.",
+      "secondary": "numbeo rent_centre_<n>br (runtime) — Eurostat-თან თანხვედრა (median +1.3%, 30 ქალაქი) ცენტრის დონეზეა.",
+      "fallback": "Eurostat-ის გარეშე: Numbeo-ს ცენტრის ფასი (runtime), სანდოობა numbeo-ს წესით; დედაქალაქის ფასი — მხოლოდ ცალკე მონიშნული სცენარი (fallback=true, confidence=insufficient).",
+      "agreementBands": {
+        "highMaxDiffPct": 35,
+        "mediumMaxDiffPct": 75
+      },
+      "noise": "Eurostat-ის ერთწლიანი მნიშვნელობა ხმაურიანია (მაგ. ჰააგა +29% 2024→2025): წინა წელთან >25% ცვლილებისას — გაფრთხილება year_over_year_jump."
+    },
+    "rentCentreOutside": {
+      "metrics": [
+        "rent_centre_1br",
+        "rent_outside_1br",
+        "rent_centre_3br",
+        "rent_outside_3br"
+      ],
+      "primary": "numbeo (runtime only; redistribution not allowed)",
+      "confidence": "numbeo წესი: medium თუ high/low ≤ 2.5 და ქალაქის საკუთარი მონაცემია; სხვაგვარად low; დედაქალაქი → insufficient (სცენარი)."
+    },
+    "livingExRent": {
+      "metrics": [
+        "budget_ex_rent_1a",
+        "budget_ex_rent_2a",
+        "budget_ex_rent_1a1c",
+        "budget_ex_rent_2a1c",
+        "budget_ex_rent_2a2c"
+      ],
+      "definition": "თვიური ხარჯი ქირის, განათლებისა (COICOP 10) და დაზღვევის (COICOP 12.5) გარეშე — ისინი კალკულატორში ცალკე ითვლება; კომუნალური შედის (ცალკე აღარ აკლდება).",
+      "primary": "EU-ის ქალაქები (prc_colc_tot, geoMatch exact): ოფიციალური — ბელგიის ერთსულიანი შინამეურნეობის საშუალო ხარჯი (HBS 2020, PPS → EUR, AIC PPP 2020) × ბელგიის HICP (2020 საშუალო → კოეფიციენტის საანგარიშო თვე) × კორექციის კოეფიციენტი ქირის გარეშე / 100, შემდეგ ინდექსირებული ქვეყნის HICP-ით ბოლო თვემდე (ევროს გარეშე — ECB-ის თვიური კურსით).",
+      "crossCheck": "numbeo single (runtime): ოფიციალური / Numbeo ფარდობა 32 ქალაქში — მედიანა 1.71, IQR 1.63–1.81 (სხვადასხვა კალათა: Numbeo — მინიმალური, HBS — ფაქტობრივი საშუალო). კალიბრირებული Numbeo = Numbeo × 1.71.",
+      "agreement": "|ოფიციალური / (Numbeo × calibrationFactor) − 1| ≤ 0.35 → თანხვედრა; > 1.0 → შეუთავსებელი → recommendedValue = null, insufficient. წესი ვრცელდება ყველა შემთხვევაზე, მათ შორის როცა Numbeo-ს ბიუჯეტი ინდექსით არის შეფასებული (D1, 2026-12-03).",
+      "fallback": "კოეფიციენტის გარეშე ქალაქი: Numbeo single × 1.71 (runtime, estimated=true, confidence ≤ low); Numbeo-ს ინდექსით შეფასებული ბიუჯეტი — low; არაფერი — insufficient.",
+      "households": "ოჯახის შემადგენლობა — householdScale (არა წევრების რიცხვზე გამრავლება).",
+      "calibrationFactor": "1.71",
+      "calibrationNote": "Numbeo single × 1.71 = ოფიციალურ (HBS) დონეზე გადაყვანა; 32 ქალაქის მედიანა, IQR 1.63–1.81 (2026-12-03). შეზღუდვა: ფაქტორი იმავე 32 ქალაქიდანაა, რომლებზეც თანხვედრა მოწმდება (ერთი ქალაქის გავლენა მედიანაზე უმნიშვნელოა, მაგრამ „high“ ნაწილობრივ წრიულია) — EU-ში high მოითხოვს ორივე: თანხვედრას და ოფიციალურ ზუსტ კოეფიციენტს.",
+      "nonEu": "EU-ის გარეთ (prc_colc_ext): კოეფიციენტი (EU-ის მოხელის/ექსპატის კალათა, ოფიციალური კურსი) მხოლოდ **გადამოწმებაა** — დამოუკიდებელმა შემოწმებამ აჩვენა, რომ EU-ის გარეთ იგი დამოუკიდებელ წყაროებს უარესად ეთანხმება (World Bank ICP Spearman 0.89 → 0.56, ICSC PAI 0.77 → 0.48, 33 ქალაქი). რეკომენდებული = Numbeo single × calibrationFactor (runtime): ფაქტობრივი ბიუჯეტი და ≤ 35% სხვაობა კოეფიციენტთან → medium; 35–100% → low; ინდექსით შეფასებული Numbeo → ≤ low; > 100% (ორჯერ მეტი) → insufficient, ორივე მნიშვნელობა ჩანს; Numbeo-ს გარეშე → კოეფიციენტი, low, გაფრთხილებით."
+    },
+    "utilities": {
+      "metrics": [
+        "utilities_85m2",
+        "internet",
+        "mobile",
+        "electricity_kwh",
+        "gas_kwh"
+      ],
+      "primary": "ფაქტობრივი თვიური ხარჯი: numbeo utilities_85m2 (runtime). ოფიციალური ტარიფი (Eurostat nrg_pc_204/202, EIA, ადგილობრივი რეგულატორი) — მხოლოდ ერთეულის ფასად და გადამოწმებად; თვიურ ხარჯად არ გადაიქცევა დაშვებების გარეშე.",
+      "note": "ცხოვრების ხარჯში (livingExRent) კომუნალური უკვე შედის — ჯაჭვში ცალკე არ აკლდება."
+    },
+    "transport": {
+      "metrics": [
+        "transport_single",
+        "transport_monthly",
+        "fuel_litre"
+      ],
+      "primary": "ოფიციალური ოპერატორის ტარიფი (official-transport), თარიღით",
+      "secondary": "numbeo (runtime)"
+    },
+    "restaurants": {
+      "metrics": [
+        "meal_inexpensive",
+        "meal_midrange_2"
+      ],
+      "primary": "numbeo (runtime)",
+      "note": "ოფიციალური ქალაქის დონის წყარო არ მოიძებნა."
+    },
+    "groceries": {
+      "metrics": [
+        "groceries_items_sum"
+      ],
+      "primary": "numbeo (runtime) — ერთეულების ფასების ჯამი, არა თვიური ხარჯი",
+      "standardBasket": "ერთიანი თვიური კალათა (basket_monthly_1a) — v1-ში არ გამოითვლება: Numbeo-ს ერთეულების ფასები გავრცელებადი არ არის და ოფიციალური ქალაქის დონის ფასები არ მოიძებნა; HBS-ის საკვების წილი (CP01) ჩანს livingExRent-ის შემადგენლობაში."
+    },
+    "indices": {
+      "metrics": [
+        "cc_total",
+        "cc_ex_rent",
+        "idx_col_ex_rent"
+      ],
+      "rule": "ინდექსები ერთმანეთში არ საშუალოვდება: Eurostat CC (Brussels=100, EU-ის მოხელის კალათა, ოფიციალური კურსი), Numbeo (New York=100, ადგილობრივი ფასები), ICSC PAI (New York 1997-11=100, ქირისა და ქვეყნის გარე ხარჯების ჩათვლით) — სხვადასხვა შინაარსი. ICSC გამოიყენება მხოლოდ რიგის შემოწმებად (Spearman), რეპოში არ ინახება."
+    },
+    "fx": {
+      "primary": "ECB euro reference rates (ecb-exr): დღიური — მიმდინარე გადაყვანისთვის, თვიური საშუალო — წყაროს საანგარიშო თვისთვის.",
+      "secondary": "ცენტრალური ბანკები (ლიცენზია გადაუმოწმებელი — რეპოში არ ინახება)"
+    }
+  },
+  "confidence": {
+    "levels": [
+      "high",
+      "medium",
+      "low",
+      "insufficient"
+    ],
+    "high": "≥ 2 დამოუკიდებელი წყარო, მათ შორის ≥ 1 ოფიციალური ზუსტად ამ ქალაქზე (geoMatch exact), სხვაობა ზოლის ფარგლებში, მონაცემი არ არის მოძველებული, არ არის შეფასებული/ჩანაცვლებული.",
+    "medium": "ერთი ოფიციალური ზუსტი და ახალი წყარო გადამოწმების გარეშე; ან ორი წყარო საშუალო სხვაობით; ან Numbeo ქალაქის საკუთარი მონაცემით და ვიწრო დიაპაზონით (high/low ≤ 2.5).",
+    "low": "მხოლოდ კრაუდსორსინგი ფართო დიაპაზონით; ან ინდექსით/კალიბრაციით შეფასებული; ან წყაროების დიდი სხვაობა; ან მოძველებული; ან ქვეყნის დონის (არა ქალაქის) მონაცემი.",
+    "insufficient": "ქალაქის მონაცემი არ არის; მხოლოდ დედაქალაქის/სხვა ქალაქის მონაცემი (სცენარად); წყაროები შეუთავსებელია."
+  },
+  "ranking": {
+    "rule": "„ქალაქების სიძვირე“: მთავარ ჯგუფში — ჩანაწერები, რომელთა ქირა და ცხოვრების ხარჯი ≥ low და არა fallback; low ჩანს მთავარ ჯგუფში ხილული გაფრთხილებით (⚠ + მიზეზი). insufficient, fallback (სხვა ქალაქის მონაცემი) და მონაცემის გარეშე — ცალკე ჯგუფებში, მთავარის შემდეგ.",
+    "inputs": "მომხმარებლის არჩეული საცხოვრებლის ტიპი (საძინებლები; ცენტრი/გარეუბანი Numbeo-სთვის) და ოჯახის შემადგენლობა (householdScale)."
+  },
+  "plausibility": {
+    "correctionCoefficient": "კოეფიციენტის ცვლილება წინა პერიოდთან > ±25% → გაფრთხილება cc_jump; > ±50% → მნიშვნელობა არ გამოიყენება (წინა ვალიდური რჩება)."
+  }
+}

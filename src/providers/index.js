@@ -10,7 +10,14 @@ import {
 } from './market-contract.js';
 
 export * from './market-contract.js';
-export { marketDataFromSnapshot, composeMarketData, capitalFor, combinedStatus, CAPITALS } from './resolve.js';
+export { marketDataFromSnapshot, composeMarketData, capitalFor, combinedStatus, refreshFallback, CAPITALS } from './resolve.js';
+export {
+  ensureProvenance, applyStaleness, isStale, capitalFallbackOf, provenanceGroups, makeProvenance, referencePeriodEnd,
+  STALENESS_RULES, SOURCE_FREQUENCY, PROVENANCE_ID, PROVENANCE_LABELS_KA, BLOCK_LABELS_KA, CAPITAL_SCENARIO_LABEL_KA,
+} from './quality.js';
+export { checkPlausibility, applyPlausibility, PLAUSIBILITY_RULES, RECORD_RULES } from './plausibility.js';
+export { latestToMarketData, runtimeView } from './latest.js';
+export { mergeWithNumbeo, buildMarketData, numbeoLayerOf, householdFactor, householdOf, householdBudget, CONFIDENCE_LABELS_KA, NUMBEO_LIVING_CALIBRATION, METHODOLOGY } from './market-db.js';
 export { snapshotEntryToMarketData, validateMarketSnapshot, usdToEur, parseRate, formatDateKa } from './snapshot.js';
 export { apifySnapshotEntryToMarketData } from './apify-snapshot.js';
 export { estimateBudget, applyEstimatedBudget, nycBudgetReference, BUDGET_ESTIMATE_MESSAGE_KA } from './budget.js';
@@ -85,6 +92,8 @@ export const MARKET_WARNING_LABELS_KA = Object.freeze({
   capital_fallback: 'ქალაქის მონაცემი არ მოიძებნა — ნაჩვენებია დედაქალაქის მონაცემი.',
   budget_estimated: '≈ შეფასებულია Numbeo-ს ინდექსით: ნიუ-იორკის ხარჯი × ინდექსი / 100',
   implausible_value: 'წყაროს მნიშვნელობა დაუჯერებელია (მაგ. სხვა ვალუტა ან სხვა ქალაქი) — უარყოფილია.',
+  stale_data: 'მონაცემი მოძველებულია (ყოველთვიური წყარო — 45 დღეზე ძველი, წლიური — საანგარიშო პერიოდიდან 18 თვეზე მეტი) — არ არის მიმდინარე ფასი.',
+  low_confidence: 'მაჩვენებლის სანდოობა დაბალია (ცოტა წყარო, განსხვავება ან მოძველება) — მხოლოდ საორიენტაციოდ.',
 });
 
 const ERROR_MESSAGES_KA = Object.freeze({

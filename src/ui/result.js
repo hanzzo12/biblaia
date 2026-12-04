@@ -1,7 +1,7 @@
 // საფეხური 4: მთავარი — დარჩენილი თანხა ქირისა და სწავლის შემდეგ; დანარჩენი — ბარათებად; დეტალები ერთი ღილაკით.
 import { h, uid } from './dom.js';
 import * as core from '../core/index.js';
-import { marketTiles, marketRows, marketNotes } from './market.js';
+import { marketTiles, marketRows, marketNotes, householdFromMembers } from './market.js';
 import { computeChain, renderChain, rentBreakdownRows, chainRows, CHAIN_NOTE } from './chain.js';
 import { R, sub, mul, toFixed2, fromExactString } from '../core/rational.js';
 
@@ -39,14 +39,15 @@ export function resultModel({ r, rOld = null, st, sc, mission, data, personName,
   const ins = st.ex.insurance ? (r?.insurance?.perPerson || []).map((p) => ({ name: personName(p.personId), cap: v(p.annualCap), reimb: v(p.reimbursable), entered: p.policyCost != null && v(p.policyCost) != null })) : [];
   const sum = (xs) => { const ok = xs.filter((x) => x != null); return ok.length === xs.length && ok.length ? (ok.reduce((a, b) => a + Math.round(Number(b) * 100), 0) / 100).toFixed(2) : null; };
   const heroVal = noRent ? null : v(r?.remainder?.value);
-  const chain = computeChain(r, md, st.family.length, { hasEdu });
+  const household = householdFromMembers(st.family);
+  const chain = computeChain(r, md, household, { hasEdu });
   const living = chain.living;
   return {
-    cur, noRent, hasEdu, undetermined, why, m, ed, ot, ins, md, mdLoading, beds, familyCount: st.family.length, living, chain,
+    cur, noRent, hasEdu, undetermined, why, m, ed, ot, ins, md, mdLoading, beds, familyCount: household, living, chain,
     chainRows: chainRows(chain), chainNote: CHAIN_NOTE, rentRows: rentBreakdownRows(chain), baseNote: baseNoteText(data),
     city: mission?.location_ka ?? '',
     editions: editionsModel(r, rOld, cur, noRent),
-    marketRows: marketRows(md, beds, { familyCount: st.family.length }), marketNotes: marketNotes(md),
+    marketRows: marketRows(md, beds, { familyCount: household }), marketNotes: marketNotes(md),
     insCapTotal: sum(ins.map((p) => p.cap).filter((x) => x != null).length ? ins.map((p) => p.cap).filter((x) => x != null) : [null]), insReimbTotal: ins.some((p) => p.entered) ? sum(ins.filter((p) => p.entered).map((p) => p.reimb)) : null,
     hero: heroVal,
     missing: (r?.missingInputs || [])[0]?.message_ka ?? null,

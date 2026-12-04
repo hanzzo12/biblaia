@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
+import { fixClock } from './helpers.js';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -21,6 +22,7 @@ after(async () => { await browser?.close(); });
 
 async function openPage(viewport = { width: 1280, height: 900 }) {
   const page = await browser.newPage({ viewport });
+  await fixClock(page);
   const external = []; const errors = [];
   await page.route('**/*', (r) => { const u = r.request().url(); if (u.startsWith('file:') || u.startsWith('data:') || u.startsWith('blob:')) return r.continue(); external.push(u); return r.abort(); });
   page.on('pageerror', (e) => errors.push(e.message));
@@ -90,6 +92,7 @@ function marketV2(loc, currency, k = 1) {
 
 async function openOnline({ delays = {}, viewport } = {}) {
   const page = await browser.newPage({ viewport: viewport || { width: 1280, height: 900 } });
+  await fixClock(page);
   const html = readFileSync(path.join(root, 'dist/web/index.html'));
   const seen = []; const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -377,13 +380,13 @@ test('ქალაქების სიძვირე: დარჩება �
   assert.equal(await vie.getByTestId('cities-col-left').getAttribute('data-value'), resLeft, 'იგივე, რაც შედეგის გვერდზე');
   assert.match(await vie.innerText(), new RegExp(resAfterRent.replace(/\B(?=(\d{3})+(?!\d))/g, ' ').replace('.', '\\.')));
   // ნაგულისხმევი: მეტი რჩება ხელზე → ნაკლები (EUR საფუძველზე), უცნობი — ბოლოში
-  // რიგი: სრული შეფასება → მხოლოდ კომუნალური (data-partial) → მონაცემის გარეშე; თითოეულ ჯგუფში data-eur-ით
-  const cells = async () => page.locator('[data-testid="cities-col-left"]').evaluateAll((els) => els.map((e) => ({ eur: e.getAttribute('data-eur') === '' ? null : Number(e.getAttribute('data-eur')), partial: e.getAttribute('data-partial') === '1' })));
-  const tier = (c) => (c.eur == null ? 2 : c.partial ? 1 : 0);
+  // რიგი: სრული შეფასება → მხოლოდ კომუნალური (data-partial) → დედაქალაქის / დაბალი სანდოობის (tr[data-flag], 2026-12) → მონაცემის გარეშე; თითოეულ ჯგუფში data-eur-ით
+  const cells = async () => page.locator('[data-testid="cities-col-left"]').evaluateAll((els) => els.map((e) => ({ eur: e.getAttribute('data-eur') === '' ? null : Number(e.getAttribute('data-eur')), partial: e.getAttribute('data-partial') === '1', flag: ['capital', 'insufficient'].includes(e.closest('tr').getAttribute('data-flag')) })));
+  const tier = (c) => (c.eur == null ? 3 : c.flag ? 2 : c.partial ? 1 : 0);
   const checkOrder = (cs, dir) => {
     for (let i = 1; i < cs.length; i++) {
       assert.ok(tier(cs[i - 1]) <= tier(cs[i]), 'ჯგუფების რიგი');
-      if (tier(cs[i - 1]) === tier(cs[i]) && tier(cs[i]) < 2) assert.ok(dir === 'desc' ? cs[i - 1].eur >= cs[i].eur : cs[i - 1].eur <= cs[i].eur, dir);
+      if (tier(cs[i - 1]) === tier(cs[i]) && tier(cs[i]) < 3) assert.ok(dir === 'desc' ? cs[i - 1].eur >= cs[i].eur : cs[i - 1].eur <= cs[i].eur, dir);
     }
   };
   const first = await cells();
@@ -439,6 +442,7 @@ test('src/ui-ში innerHTML/outerHTML/insertAdjacentHTML/document.write არ
 /** სტატიკური ჰოსტი (მაგ. Google Sites): /api არ არსებობს — ყველა სხვა მისამართი 404. */
 async function openStaticHost(file) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
+  await fixClock(page);
   const html = readFileSync(path.join(root, file));
   const api = []; const pageErrors = [];
   page.on('pageerror', (e) => pageErrors.push(e.message));
@@ -468,9 +472,10 @@ test('გადმოსაწერი ფაილი (data-standalone) სტ
   assert.match(readFileSync(path.join(root, 'dist/rotation-calculator.html'), 'utf8').slice(0, 200), /<html lang="ka" data-standalone="1">/);
   assert.doesNotMatch(readFileSync(path.join(root, 'dist/web/index.html'), 'utf8').slice(0, 200), /data-standalone/);
   const { page, api, pageErrors } = await openStaticHost('dist/rotation-calculator.html');
-  assert.equal(await viennaAlone(page), '1182.88', 'ქირა ივსება ჩაშენებული Numbeo-თი');
-  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '2548.55');
-  assert.equal(await page.getByTestId('S').getAttribute('data-value'), '4757.54');
+  // 2026-12: ქირა ივსება რეკომენდებულით (Eurostat × HICP, ჩაშენებული runtime.json); ცხოვრების ხარჯი — ოფიციალური 1 ზრდასრულისთვის
+  assert.equal(await viennaAlone(page), '1326.15', 'ქირა ივსება ჩაშენებული რეკომენდებული ქირით');
+  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1718.16'); // 2026-12-03c: living cost aged to the latest HICP month (D9)
+  assert.equal(await page.getByTestId('S').getAttribute('data-value'), '4829.18');
   await page.getByTestId('cities-tab').click();
   assert.equal(await page.locator('[data-testid="cities-col-left"]').count(), 80);
   assert.deepEqual(api, [], 'ქსელის მოთხოვნა /api-ზე არ უნდა გაიგზავნოს');
@@ -480,8 +485,8 @@ test('გადმოსაწერი ფაილი (data-standalone) სტ
 
 test('ონლაინ ვერსია სტატიკურ ჰოსტზე (/api → 404): ჩაშენებულ ასლზე გადადის', async () => {
   const { page, api, pageErrors } = await openStaticHost('dist/web/index.html');
-  assert.equal(await viennaAlone(page), '1182.88');
-  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '2548.55');
+  assert.equal(await viennaAlone(page), '1326.15');
+  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1718.16'); // 2026-12-03c: living cost aged to the latest HICP month (D9)
   assert.ok(api.some((u) => u.startsWith('/api/market')), 'ონლაინ ვერსია ჯერ სერვერს მიმართავს');
   assert.deepEqual(pageErrors, []);
   await page.close();

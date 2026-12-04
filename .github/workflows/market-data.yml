@@ -1,0 +1,70 @@
+# საბაზრო მონაცემების ყოველთვიური განახლება (მხოლოდ ოფიციალური, გასავრცელებლად ნებადართული წყაროები).
+# შედეგი — ცალკე ფილიალი და Pull Request განსახილველად; ძირითად ფილიალში ავტომატურად არაფერი ერთიანდება.
+# ღირებულება: GitHub Actions საჯარო რეპოზიტორიაში უფასოა; წყაროები (Eurostat, ECB, World Bank) უფასოა.
+name: market-data
+
+on:
+  schedule:
+    - cron: '17 4 8 * *'   # ყოველი თვის 8-ში, 04:17 UTC (ECB-ის თვიური საშუალო და Eurostat-ის HICP უკვე გამოქვეყნებულია)
+  workflow_dispatch:
+    inputs:
+      set:
+        description: 'monthly (ECB, HICP) ან all (+ კოეფიციენტები, ქირის კვლევა, ენერგია, World Bank)'
+        required: false
+        default: monthly
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: market-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Fetch, consolidate, validate
+        id: update
+        run: |
+          SET="${{ github.event.inputs.set || 'monthly' }}"
+          # იანვარსა და ივლისში ახალი კორექციის კოეფიციენტები / ქირის კვლევა — სრული ნაკრები
+          case "$(date -u +%m)" in 01|02|07|08) SET=all;; esac
+          set +e
+          node scripts/market/update-all.mjs --set="$SET"
+          echo "code=$?" >> "$GITHUB_OUTPUT"
+      - name: Tests (normative formulas unchanged, data and providers; on failure no PR is opened)
+        run: |
+          python3 -I tests/independent/compute_golden.py
+          for t in tests/independent/market_*.py; do python3 -I "$t"; done
+          npm test
+      - name: Keep the change report when tests fail
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: market-data-changes
+          path: src/data/market/changes/
+      - name: Open a pull request if data changed (only when tests passed)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if git diff --quiet && [ -z "$(git ls-files --others --exclude-standard src/data/market)" ]; then echo "no changes"; exit 0; fi
+          D=$(date -u +%F)
+          B="market-data/$D"
+          git config user.name "market-data-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$B"
+          git add src/data/market
+          git commit -m "market data: monthly update $D (update-all exit ${{ steps.update.outputs.code }})"
+          git push -u origin "$B"
+          gh pr create --base "${{ github.event.repository.default_branch }}" --head "$B" \
+            --title "market data: monthly update $D" \
+            --body "ავტომატური განახლება (scripts/market/update-all.mjs, exit ${{ steps.update.outputs.code }}). ცვლილებების ანგარიში: src/data/market/changes/$D.json. გადახედეთ მნიშვნელოვან ცვლილებებს და წარუმატებელ წყაროებს გაერთიანებამდე."

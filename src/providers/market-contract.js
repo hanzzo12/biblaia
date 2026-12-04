@@ -73,6 +73,10 @@ export const WARNING_CODE = Object.freeze({
   CAPITAL_FALLBACK: 'capital_fallback',
   IMPLAUSIBLE_VALUE: 'implausible_value',
   BUDGET_ESTIMATED: 'budget_estimated',
+  /** ბლოკი მოძველებულია (quality.js STALENESS_RULES) — არ არის მიმდინარე მონაცემი. */
+  STALE_DATA: 'stale_data',
+  /** კონსოლიდირებული მეტრიკის სანდოობა დაბალია (latest.json confidence low|insufficient). */
+  LOW_CONFIDENCE: 'low_confidence',
 });
 const ALL_WARNING_CODES = new Set(Object.values(WARNING_CODE));
 
@@ -141,15 +145,43 @@ export function compareDecimalStrings(a, b) {
   return x === y ? 0 : x < y ? -1 : 1;
 }
 /**
- * რიცხვი ან რიცხვითი სტრიქონი → ათწილადი სტრიქონი (≤ 8 ათწილადი). 0/უარყოფითი/არარიცხვი → null.
- * სტრიქონიდან იღებს „1,234.56“-ს და „€ 1 234.56“-ს მსგავს ფორმებს.
+ * რიცხვითი სტრიქონის გასუფთავება: ვალუტის სიმბოლოები/კოდები, ათასეულის გამყოფები (`,` `.` ჰარი, NBSP, `'`) და ათწილადი მძიმე.
+ *  "1,234.56" | "1.234,56" | "1 234,56" | "€ 1'234.50" | "USD 12.5" | "12,50 €" → "1234.56" … ; "1,234" → "1234" (Numbeo-ს ათასეული);
+ *  "1,5" → "1.5"; დიაპაზონი/უარყოფითი ("12-26", "-5"), სხვა ასოები ("1.5k", "approx 12"), ორაზროვანი ("1,234,56") → null.
+ * @param {string} raw @returns {string|null}
+ */
+export function cleanNumericString(raw) {
+  let t = raw.normalize('NFKC').trim();
+  // ვალუტის კოდი (3 დიდი ასო) ან სიმბოლო — თავში ან ბოლოში, მხოლოდ ერთხელ
+  t = t.replace(/^(?:[A-Z]{3}|[A-Z]{1,2}\$)\s*/, '').replace(/\s*(?:[A-Z]{3})$/, '');
+  t = t.replace(/[€$£¥₾₽₺₴₸₹₩₪฿₫₦₱]/g, '');
+  t = t.replace(/[\s\u00a0\u202f\u2009'\u2019]/g, '');
+  if (!/^[0-9.,]+$/.test(t)) return null;
+  const lastDot = t.lastIndexOf('.'); const lastComma = t.lastIndexOf(',');
+  if (lastDot >= 0 && lastComma >= 0) {
+    if (lastComma > lastDot) { if (!/^\d{1,3}(?:\.\d{3})*,\d+$/.test(t)) return null; t = t.replace(/\./g, '').replace(',', '.'); }
+    else { if (!/^\d{1,3}(?:,\d{3})*\.\d+$/.test(t)) return null; t = t.replace(/,/g, ''); }
+  } else if (lastComma >= 0) {
+    if (/^\d{1,3}(?:,\d{3})+$/.test(t)) t = t.replace(/,/g, '');
+    else if (/^\d+,\d+$/.test(t)) t = t.replace(',', '.');
+    else return null;
+  } else if (lastDot >= 0 && t.indexOf('.') !== lastDot) {
+    if (!/^\d{1,3}(?:\.\d{3})+$/.test(t)) return null;
+    t = t.replace(/\./g, '');
+  }
+  return /^\d+(?:\.\d+)?$/.test(t) ? t : null;
+}
+
+/**
+ * რიცხვი ან რიცხვითი სტრიქონი → ათწილადი სტრიქონი (≤ 8 ათწილადი). 0/უარყოფითი/არარიცხვი → null (არასოდეს "0").
+ * სტრიქონი იწმინდება cleanNumericString-ით („1,234.56“, „1.234,56“, „€ 1 234,56“ …).
  * @param {unknown} n @returns {string|null}
  */
 export function toDecimalString(n) {
   let x = n;
   if (typeof x === 'string') {
-    const t = x.replace(/[\s ]/g, '').replace(/[^0-9.,-]/g, '').replace(/,(?=\d{3}(?:\D|$))/g, '');
-    if (!/^-?\d+(?:\.\d+)?$/.test(t)) return null;
+    const t = cleanNumericString(x);
+    if (t === null) return null;
     x = Number(t);
   }
   if (typeof x !== 'number' || !Number.isFinite(x) || x <= 0 || x >= 1e12) return null;
@@ -204,6 +236,55 @@ function checkStatus(status, hasValue, p, e) {
   if (STATUSES_WITH_VALUE.includes(status) && !hasValue) e.push(`${p}.status: value_required_for_${status}`);
 }
 
+const PROVENANCE_ID_RE = /^[a-z0-9][a-z0-9_.-]{0,63}$/;
+const REFERENCE_PERIOD_RE = /^\d{4}(?:-(?:0[1-9]|1[0-2]|S[12]|Q[1-4]))?$/;
+export const CONFIDENCE_LEVELS = Object.freeze(['high', 'medium', 'low', 'insufficient']);
+export const RANGE_TYPES = Object.freeze(['published-min-max', 'interquartile', 'computed-ci95']);
+/** ბლოკის წარმომავლობა: { id, retrievedAt: YYYY-MM-DD, referencePeriod: YYYY|YYYY-MM|YYYY-S1|YYYY-Q1|null, frequency? }. @param {unknown} p @param {string} path @param {string[]} e */
+function checkProvenance(p, path, e) {
+  if (!isPlainObject(p)) { e.push(`${path}: not_object`); return; }
+  keys(p, ['id', 'retrievedAt', 'referencePeriod'], ['frequency'], `${path}.`, e);
+  if (!(typeof p.id === 'string' && PROVENANCE_ID_RE.test(p.id))) e.push(`${path}.id: invalid`);
+  if (!(typeof p.retrievedAt === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.retrievedAt) && isPartialDate(p.retrievedAt))) e.push(`${path}.retrievedAt: invalid`);
+  if (p.referencePeriod !== null && !(typeof p.referencePeriod === 'string' && REFERENCE_PERIOD_RE.test(p.referencePeriod))) e.push(`${path}.referencePeriod: invalid`);
+  if ('frequency' in p && !['monthly', 'quarterly', 'semiannual', 'annual'].includes(p.frequency)) e.push(`${path}.frequency: invalid`);
+}
+/** კონსოლიდირებული მეტრიკების დეტალები (latest.js → MarketData). @param {unknown} md @param {string[]} e */
+function checkMetricDetails(md, e) {
+  if (!isPlainObject(md)) { e.push('metricDetails: not_object'); return; }
+  const entries = Object.entries(md);
+  if (entries.length > 200) e.push('metricDetails: too_many');
+  for (const [k, d] of entries.slice(0, 200)) {
+    const p = `metricDetails.${k}`;
+    if (!/^[a-z][A-Za-z0-9_]{0,63}$/.test(k)) { e.push(`${p}: invalid_key`); continue; }
+    if (!isPlainObject(d)) { e.push(`${p}: not_object`); continue; }
+    keys(d, ['recommendedValue', 'confidence', 'range', 'sourceValues', 'referencePeriod', 'retrievedAt', 'fallback', 'estimated', 'warnings'],
+      ['confidenceReason', 'method', 'sourceDisagreementPercent', 'currency', 'unit', 'fallbackFrom', 'incompatible', 'alternatives', 'stale', 'base'], `${p}.`, e);
+    if (!CONFIDENCE_LEVELS.includes(d.confidence)) e.push(`${p}.confidence: invalid`);
+    if (d.recommendedValue !== null && !isPositiveDecimalString(d.recommendedValue)) e.push(`${p}.recommendedValue: not_positive_decimal_or_null`);
+    if (!isPlainObject(d.range)) e.push(`${p}.range: not_object`);
+    else {
+      keys(d.range, ['low', 'high', 'type'], [], `${p}.range.`, e);
+      for (const f of ['low', 'high']) if (d.range[f] !== null && !isPositiveDecimalString(d.range[f])) e.push(`${p}.range.${f}: not_positive_decimal_or_null`);
+      if (d.range.type !== null && !RANGE_TYPES.includes(d.range.type)) e.push(`${p}.range.type: invalid`);
+    }
+    if (!Array.isArray(d.sourceValues) || d.sourceValues.length > 30) e.push(`${p}.sourceValues: invalid`);
+    else d.sourceValues.forEach((/** @type {any} */ s, i) => {
+      if (!isPlainObject(s)) { e.push(`${p}.sourceValues[${i}]: not_object`); return; }
+      if (!(typeof s.sourceId === 'string' && PROVENANCE_ID_RE.test(s.sourceId))) e.push(`${p}.sourceValues[${i}].sourceId: invalid`);
+      if (s.url != null && !isSafeUrl(s.url)) e.push(`${p}.sourceValues[${i}].url: invalid_url`);
+      if (s.value != null && !(typeof s.value === 'string' && /^\d+(?:\.\d+)?$/.test(s.value))) e.push(`${p}.sourceValues[${i}].value: not_decimal`);
+    });
+    if (d.recommendedValue !== null && d.sourceValues?.length === 0) e.push(`${p}: value_without_source`);
+    if (d.referencePeriod !== null && !(typeof d.referencePeriod === 'string' && /^\d{4}(?:-\d{2}(?:-\d{2})?|-S[12]|-Q[1-4])?$/.test(d.referencePeriod))) e.push(`${p}.referencePeriod: invalid`);
+    if (d.retrievedAt !== null && !(typeof d.retrievedAt === 'string' && isPartialDate(d.retrievedAt))) e.push(`${p}.retrievedAt: invalid`);
+    if (typeof d.fallback !== 'boolean') e.push(`${p}.fallback: not_boolean`);
+    if (typeof d.estimated !== 'boolean') e.push(`${p}.estimated: not_boolean`);
+    if (!Array.isArray(d.warnings)) e.push(`${p}.warnings: not_array`);
+    if ('fallbackFrom' in d && d.fallbackFrom !== null && !(typeof d.fallbackFrom === 'string' && LOCATION_ID_RE.test(d.fallbackFrom))) e.push(`${p}.fallbackFrom: invalid`);
+  }
+}
+
 /**
  * MarketData v2-ის სრული ვალიდაცია. @param {unknown} obj
  * @param {{ allowedCurrencies?: readonly string[] }} [options]
@@ -213,7 +294,7 @@ export function validateMarketData(obj, options = {}) {
   /** @type {string[]} */
   const e = [];
   if (!isPlainObject(obj)) return { ok: false, errors: ['$: not_object'] };
-  keys(obj, ['schemaVersion', 'requestedLocationId', 'resolvedLocation', 'provider', 'currency', 'status', 'rent', 'utilities', 'groceries', 'restaurants', 'indices', 'fetchedAt', 'sourceUpdatedAt', 'cache', 'warnings'], ['budget'], '', e);
+  keys(obj, ['schemaVersion', 'requestedLocationId', 'resolvedLocation', 'provider', 'currency', 'status', 'rent', 'utilities', 'groceries', 'restaurants', 'indices', 'fetchedAt', 'sourceUpdatedAt', 'cache', 'warnings'], ['budget', 'fallback', 'metricDetails'], '', e);
   if (obj.schemaVersion !== MARKET_SCHEMA_VERSION) e.push('schemaVersion: unsupported');
   if (!(typeof obj.requestedLocationId === 'string' && LOCATION_ID_RE.test(obj.requestedLocationId))) e.push('requestedLocationId: invalid');
 
@@ -260,8 +341,15 @@ export function validateMarketData(obj, options = {}) {
   const r = obj.rent;
   if (!isPlainObject(r)) e.push('rent: not_object');
   else {
-    keys(r, ['status', 'items', 'rentIndex'], ['fallback'], 'rent.', e);
+    keys(r, ['status', 'items', 'rentIndex'], ['fallback', 'provenance', 'recommended'], 'rent.', e);
     let v = false;
+    if ('recommended' in r) {
+      if (!isPlainObject(r.recommended)) e.push('rent.recommended: not_object');
+      else {
+        keys(r.recommended, [], ['rent_1br', 'rent_2br', 'rent_3br'], 'rent.recommended.', e);
+        for (const k of ['rent_1br', 'rent_2br', 'rent_3br']) if (k in r.recommended && checkPrice(r.recommended[k], `rent.recommended.${k}`, e)) { v = true; money = true; }
+      }
+    }
     if (!isPlainObject(r.items)) e.push('rent.items: not_object');
     else {
       keys(r.items, Object.keys(RENT_METRICS), [], 'rent.items.', e);
@@ -273,14 +361,14 @@ export function validateMarketData(obj, options = {}) {
   const u = obj.utilities;
   if (!isPlainObject(u)) e.push('utilities: not_object');
   else {
-    keys(u, ['status', 'basic85m2', 'internet'], ['fallback'], 'utilities.', e);
+    keys(u, ['status', 'basic85m2', 'internet'], ['fallback', 'provenance'], 'utilities.', e);
     const v = [checkPrice(u.basic85m2, 'utilities.basic85m2', e), checkPrice(u.internet, 'utilities.internet', e)].some(Boolean);
     money ||= v; any ||= v; checkStatus(u.status, v, 'utilities', e);
   }
   const g = obj.groceries;
   if (!isPlainObject(g)) e.push('groceries: not_object');
   else {
-    keys(g, ['status', 'basketItemsSum', 'itemsCounted', 'itemsMissing', 'groceriesIndex'], ['fallback'], 'groceries.', e);
+    keys(g, ['status', 'basketItemsSum', 'itemsCounted', 'itemsMissing', 'groceriesIndex'], ['fallback', 'provenance'], 'groceries.', e);
     const sum = checkDec(g.basketItemsSum, 'groceries.basketItemsSum', e);
     for (const f of ['itemsCounted', 'itemsMissing']) if (!(Number.isSafeInteger(g[f]) && g[f] >= 0)) e.push(`groceries.${f}: not_non_negative_integer`);
     if (sum !== (g.itemsCounted > 0)) e.push('groceries.basketItemsSum: inconsistent_with_itemsCounted');
@@ -290,7 +378,7 @@ export function validateMarketData(obj, options = {}) {
   const rs = obj.restaurants;
   if (!isPlainObject(rs)) e.push('restaurants: not_object');
   else {
-    keys(rs, ['status', 'inexpensiveMeal', 'midRangeForTwo', 'restaurantIndex'], ['fallback'], 'restaurants.', e);
+    keys(rs, ['status', 'inexpensiveMeal', 'midRangeForTwo', 'restaurantIndex'], ['fallback', 'provenance'], 'restaurants.', e);
     const m = [checkPrice(rs.inexpensiveMeal, 'restaurants.inexpensiveMeal', e), checkPrice(rs.midRangeForTwo, 'restaurants.midRangeForTwo', e)].some(Boolean);
     const v = checkDec(rs.restaurantIndex, 'restaurants.restaurantIndex', e) || m;
     money ||= m; any ||= v; checkStatus(rs.status, v, 'restaurants', e);
@@ -298,7 +386,7 @@ export function validateMarketData(obj, options = {}) {
   const ix = obj.indices;
   if (!isPlainObject(ix)) e.push('indices: not_object');
   else {
-    keys(ix, [...INDEX_FIELDS, 'baseline', 'status', 'period'], ['fallback'], 'indices.', e);
+    keys(ix, [...INDEX_FIELDS, 'baseline', 'status', 'period'], ['fallback', 'provenance'], 'indices.', e);
     const v = INDEX_FIELDS.map((f) => checkDec(ix[f], `indices.${f}`, e)).some(Boolean);
     if (!isSafeText(ix.baseline, 60)) e.push('indices.baseline: invalid_text');
     if (ix.period !== null && !(typeof ix.period === 'string' && /^\d{4}(?:-(?:0[1-9]|1[0-2]))?$/.test(ix.period))) e.push('indices.period: invalid');
@@ -308,22 +396,36 @@ export function validateMarketData(obj, options = {}) {
     const b = obj.budget;
     if (!isPlainObject(b)) e.push('budget: not_object');
     else {
-      keys(b, ['status', 'single', 'family4', 'sourceUpdatedAt', 'source'], ['fallback', 'basis', 'estimated'], 'budget.', e);
-      if ('basis' in b && b.basis !== 'numbeo' && b.basis !== 'estimated-from-index') e.push('budget.basis: invalid');
+      keys(b, ['status', 'single', 'family4', 'sourceUpdatedAt', 'source'], ['fallback', 'basis', 'estimated', 'provenance'], 'budget.', e);
+      if ('basis' in b && !['numbeo', 'estimated-from-index', 'official', 'numbeo-calibrated'].includes(b.basis)) e.push('budget.basis: invalid');
       if ('estimated' in b && typeof b.estimated !== 'boolean') e.push('budget.estimated: not_boolean');
-      if (b.estimated === true && b.basis !== 'estimated-from-index') e.push('budget.estimated: requires_basis_estimated');
+      if (b.estimated === true && !['estimated-from-index', 'numbeo-calibrated'].includes(b.basis)) e.push('budget.estimated: requires_basis_estimated');
       const v = [checkPrice(b.single, 'budget.single', e), checkPrice(b.family4, 'budget.family4', e)].some(Boolean);
       checkStatus(b.status, v, 'budget', e);
       if (b.sourceUpdatedAt !== null && !isPartialDate(b.sourceUpdatedAt)) e.push('budget.sourceUpdatedAt: not_partial_date_or_null');
-      if (b.source !== 'snapshot' && b.source !== 'apify') e.push('budget.source: invalid');
+      if (!['snapshot', 'apify', 'consolidated'].includes(b.source)) e.push('budget.source: invalid');
       money ||= v; any ||= v;
     }
   }
   for (const blk of ['rent', 'utilities', 'groceries', 'restaurants', 'indices', 'budget']) {
     const b = /** @type {any} */ (obj)[blk];
+    if (isPlainObject(b) && 'provenance' in b) checkProvenance(b.provenance, `${blk}.provenance`, e);
     if (isPlainObject(b) && 'fallback' in b && b.fallback !== true) e.push(`${blk}.fallback: must_be_true_when_present`);
     if (isPlainObject(b) && b.fallback === true && !(isPlainObject(loc) && 'fallbackFrom' in loc)) e.push(`${blk}.fallback: requires_resolvedLocation_fallbackFrom`);
   }
+  if ('fallback' in obj) {
+    const f = obj.fallback;
+    if (!isPlainObject(f)) e.push('fallback: not_object');
+    else {
+      keys(f, ['kind', 'fromLocationId', 'fromCity', 'blocks'], [], 'fallback.', e);
+      if (f.kind !== 'capital') e.push('fallback.kind: invalid');
+      if (!(typeof f.fromLocationId === 'string' && LOCATION_ID_RE.test(f.fromLocationId))) e.push('fallback.fromLocationId: invalid');
+      if (!isSafeText(f.fromCity, 120)) e.push('fallback.fromCity: invalid_text');
+      if (!Array.isArray(f.blocks) || !f.blocks.every((x) => ['rent', 'utilities', 'groceries', 'restaurants', 'indices', 'budget'].includes(x))) e.push('fallback.blocks: invalid');
+      if (!(isPlainObject(loc) && 'fallbackFrom' in loc)) e.push('fallback: requires_resolvedLocation_fallbackFrom');
+    }
+  }
+  if ('metricDetails' in obj) checkMetricDetails(obj.metricDetails, e);
   checkStatus(obj.status, any, '$', e);
   if (match === 'none' && any) e.push('resolvedLocation.matchStatus: none_but_values_present');
   if (money && cur === null) e.push('currency: required_when_money_present');

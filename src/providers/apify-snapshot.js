@@ -7,6 +7,7 @@
  */
 import { MARKET_SCHEMA_VERSION, NUMBEO_BASELINE_KA, NUMBEO_ATTRIBUTION_KA, overallStatus, validateMarketData, isPartialDate } from './market-contract.js';
 import { formatDateKa } from './snapshot.js';
+import { stampProvenance, makeProvenance, PROVENANCE_ID } from './quality.js';
 
 const BLOCKS = ['rent', 'utilities', 'groceries', 'restaurants', 'indices'];
 const relabel = (/** @type {string} */ s) => (s === 'fresh' ? 'cached' : s);
@@ -44,5 +45,6 @@ export function apifySnapshotEntryToMarketData(apifySnapshot, locationId, curren
     fetchedAt: `${fetched.slice(0, 10)}T00:00:00Z`, sourceUpdatedAt: null,
     cache: { state: 'snapshot', expiresAt: null }, warnings,
   };
+  stampProvenance(md, (k) => makeProvenance(PROVENANCE_ID.APIFY_SNAPSHOT, fetched, k === 'indices' ? blocks.indices.period ?? null : null));
   return validateMarketData(md).ok ? md : null;
 }

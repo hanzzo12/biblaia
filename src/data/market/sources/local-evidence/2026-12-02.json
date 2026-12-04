@@ -1,0 +1,75 @@
+{
+ "sourceId": "local-evidence",
+ "retrievedAt": "2026-12-02",
+ "script": null,
+ "notes": "Independent (non-Numbeo) rent evidence for doubtful/thin Numbeo cities, collected manually from official publications. Only sources whose terms permit redistribution are stored here; citation-only evidence (e.g. Knight Frank, redistribution not allowed) is in docs/market-data/numbeo-and-local.md. New metrics used (not yet in contract §3): rent_per_m2 (average monthly rent per m² of floor area) and idx_rent_change (official rent price index, base stated in `base`).",
+ "sources": [
+  {
+   "id": "kz-bns-housing-prices",
+   "publisher": "Bureau of National Statistics, Agency for Strategic Planning and Reforms of the Republic of Kazakhstan",
+   "title": "Индексы цен и цены на рынке жилья в Республике Казахстан (октябрь 2026г.) — electronic table, published 09.11.2026, next 09.12.2026",
+   "url": "https://stat.gov.kz/api/iblock/element/355089/file/ru/",
+   "listedAt": "https://stat.gov.kz/ru/release-calendar/?date=11.2026",
+   "sha256": "ce3d0831b2410b251c8eaab75e7277ae9a294546a6bd19523be8acb115bb686e",
+   "methodology": "«Методика построения индекса цен на рынке жилья» (26.02.2016 №41), https://stat.gov.kz/upload/iblock/0c7/qfvbpkl6bdgb22lpu93mok8mgd9i6qvc.doc — rent of 'well-appointed housing' (благоустроенное жильё) = 1-, 2-, 3-room flats in brick/monolithic/panel buildings of ≥5 floors; prices from interviews with organisations renting out housing and from advertisements in media/internet (§13, §18).",
+   "licence": "https://stat.gov.kz/ru/description/ — «Пользователи могут использовать официальную статистическую информацию для любых целей (в том числе использовать повторно в полном объеме) свободно, бесплатно, бессрочно и без ограничения территории использования, в том числе копировать, публиковать, распространять со ссылкой на источник…»",
+   "redistributionAllowed": true,
+   "attribution": "Бюро национальной статистики АСПиР РК, stat.gov.kz"
+  }
+ ],
+ "observations": [
+  {
+   "locationId": "KZ-ASTANA",
+   "sourceGeo": "Астана",
+   "geoMatch": "exact",
+   "metric": "rent_per_m2",
+   "value": "6352",
+   "currency": "KZT",
+   "unit": "m2-month",
+   "stat": "average",
+   "referencePeriod": "2026-10",
+   "n": null,
+   "range": { "low": null, "high": null, "type": null },
+   "url": "https://stat.gov.kz/api/iblock/element/355089/file/ru/",
+   "table": "Sheet «2»: Средние цены на рынке жилья в Республике Казахстан в октябре 2026 года, в теңге за 1 кв.метр — column «Арендная плата за благоустроенное жилье»",
+   "page": null,
+   "notes": "Average monthly rent per m², well-appointed housing (1–3-room flats, ≥5-floor buildings), whole city; no centre/outside split, no breakdown by room count. Republic of Kazakhstan average in the same table: 6352 is the highest of all cities listed (Almaty 6288, RK 5451)."
+  },
+  {
+   "locationId": "KZ-ASTANA",
+   "sourceGeo": "Астана",
+   "geoMatch": "exact",
+   "metric": "idx_rent_change",
+   "value": "120.1",
+   "currency": null,
+   "unit": "index",
+   "base": "October 2025=100",
+   "stat": "index",
+   "referencePeriod": "2026-10",
+   "n": null,
+   "range": { "low": null, "high": null, "type": null },
+   "url": "https://stat.gov.kz/api/iblock/element/355089/file/ru/",
+   "table": "Sheet «1»: Индексы цен на рынке жилья — «Арендная плата за благоустроенное жилье», row Астана, column «Октябрь 2026г. к октябрю 2025г.»",
+   "page": null,
+   "notes": "Same row: Oct 2026 vs Sep 2026 = 99.4; vs Dec 2025 = 114.4; vs Dec 2020 = 265.7; Jan–Oct 2026 vs Jan–Oct 2025 = 113.9."
+  },
+  {
+   "locationId": "KZ-ASTANA",
+   "sourceGeo": "Астана",
+   "geoMatch": "exact",
+   "metric": "idx_rent_change",
+   "value": "114.4",
+   "currency": null,
+   "unit": "index",
+   "base": "December 2025=100",
+   "stat": "index",
+   "referencePeriod": "2026-10",
+   "n": null,
+   "range": { "low": null, "high": null, "type": null },
+   "url": "https://stat.gov.kz/api/iblock/element/355089/file/ru/",
+   "table": "Sheet «1»: Индексы цен на рынке жилья — «Арендная плата за благоустроенное жилье», row Астана, column «Октябрь 2026г. к декабрю 2025г.»",
+   "page": null,
+   "notes": "Useful for ageing the Numbeo archive value (Numbeo Astana page last updated 06.2026 per the user copy)."
+  }
+ ]
+}
