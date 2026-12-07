@@ -3,10 +3,10 @@
 import { h, replace, uid } from './dom.js';
 import * as core from '../core/index.js';
 import { R, div, toFixed2, fromExactString, cmp } from '../core/rational.js';
-import { rentFor, livingRemainder, suggestBedrooms, rankingFlags, WITH_DATA } from './market.js';
+import { rentFor, suggestBedrooms, rankingFlags, WITH_DATA } from './market.js';
 import { citiesPdf, downloadBytes } from './pdf/reports.js';
 
-const SORTS = [['left-desc', 'მეტი რჩება ხელზე → ნაკლები'], ['left-asc', 'ნაკლები → მეტი'], ['alpha', 'ანბანით']];
+const SORTS = [['left-desc', 'მეტი რჩება ქირის შემდეგ → ნაკლები'], ['left-asc', 'ნაკლები → მეტი'], ['alpha', 'ანბანით']];
 const BEDS = [['1', '1 საძინებელი'], ['2', '2 საძინებელი'], ['3', '3 საძინებელი']];
 const FAMILY = [['0', 'მარტო'], ['1', 'მეუღლე'], ['2', 'მეუღლე + 1 შვილი'], ['3', 'მეუღლე + 2 შვილი'], ['4', 'მეუღლე + 3 შვილი']];
 const DEFAULT_ENTRY = 'A2-R6'; // პირველი / მეორე მდივანი, 60%
@@ -61,21 +61,16 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
       let r = null;
       try { r = core.calculate(scenarioFor(m, G), data); } catch (e) { console.error(e); }
       const S = G != null ? r?.monthly?.S?.value ?? null : null;
+      // საბაზრო მონაცემიდან აკლდება მხოლოდ ქირა (მფლობელის გადაწყვეტილება, 2026-12-07): რიგი = S − რეკომენდებული ქირა
       const afterRent = G != null ? r?.remainder?.value?.value ?? null : null;
-      const liv = livingRemainder(afterRent, has ? md : null, profile.family);
-      const left = afterRent != null ? liv.value : null;
-      const toEur = (x) => (x == null ? null : cur === 'EUR' ? R(x) : rate ? div(R(x), rate) : null);
-      // საცხოვრებელი ხარჯი არასაკმარისად სანდოა → ხელზე დარჩენილი არ ითვლება; რიგში — ქირის შემდეგ დარჩენილით, მონიშნულ ჯგუფში
-      const leftEur = left != null ? toEur(left) : liv.insufficient && afterRent != null ? toEur(afterRent) : null;
-      // დედაქალაქის ან დაბალი სანდოობის მონაცემი (ქირა / გამოკლებული ხარჯი) — ხილული გაფრთხილება და ცალკე ჯგუფი რანჟირებაში
-      const flags = G != null ? rankingFlags(md, beds, liv.kind) : { capital: null, low: false, text: null };
+      const afterEur = afterRent == null ? null : cur === 'EUR' ? R(afterRent) : rate ? div(R(afterRent), rate) : null;
+      // სანდოობა/დედაქალაქი — მხოლოდ ქირის მიხედვით
+      const flags = G != null ? rankingFlags(md, beds, null) : { capital: null, low: false, insufficient: false, text: null };
       return {
         flag: flags.capital ? 'capital' : flags.insufficient ? 'insufficient' : flags.low ? 'low' : null, flagText: flags.text,
         locationId: m.locationId, city: m.location_ka, country: m.country_ka, cur, k: m.coefficient?.k ?? null, e: m.coefficient?.ePercent ?? null,
-        S, G, living: liv.deduction, estimated: !!liv.estimated, partial: liv.kind === 'utilities' && left != null, left, afterRent, leftEur, leftEurText: left != null && leftEur != null && cur !== 'EUR' ? toFixed2(leftEur) : null,
-        livingConf: liv.confidence ?? null,
-        index: has ? md.indices?.costOfLivingPlusRent ?? md.indices?.costOfLiving ?? null : null,
-        note: G == null ? 'ქირის მონაცემი არ არის' : S == null ? 'ოფიციალური K დანართში არ არის' : liv.insufficient ? 'საცხოვრებელი ხარჯის შეფასება არ არის საკმარისად სანდო — არ გამოკლებულა' : liv.deduction == null ? 'საცხოვრებელი ხარჯი უცნობია' : liv.kind === 'utilities' ? 'გამოკლებულია მხოლოდ კომუნალური + ინტერნეტი (სრული ხარჯი Numbeo-ზე არ არის)' : null,
+        S, G, afterRent, afterEur, afterEurText: afterRent != null && afterEur != null && cur !== 'EUR' ? toFixed2(afterEur) : null,
+        note: G == null ? 'ქირის მონაცემი არ არის' : S == null ? 'ოფიციალური K დანართში არ არის' : null,
       };
     });
   }
@@ -85,13 +80,12 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
     const byCity = (a, b) => a.city.localeCompare(b.city, 'ka');
     if (sort === 'alpha') return list.slice().sort(byCity);
     return list.slice().sort((a, b) => {
-      if (a.leftEur == null && b.leftEur == null) return byCity(a, b);
-      if (a.leftEur == null) return 1; if (b.leftEur == null) return -1; // მონაცემის გარეშე — ბოლოში
-      // methodology.ranking: low — მთავარ ჯგუფში გაფრთხილებით; insufficient / დედაქალაქის მონაცემი — ცალკე ჯგუფი მთავარის შემდეგ
+      if (a.afterEur == null && b.afterEur == null) return byCity(a, b);
+      if (a.afterEur == null) return 1; if (b.afterEur == null) return -1; // მონაცემის გარეშე — ბოლოში
+      // methodology.ranking: low — მთავარ ჯგუფში გაფრთხილებით; insufficient / დედაქალაქის ქირა — ცალკე ჯგუფი მთავარის შემდეგ
       const sep = (r) => r.flag === 'capital' || r.flag === 'insufficient';
       if (sep(a) !== sep(b)) return sep(a) ? 1 : -1;
-      if (a.partial !== b.partial) return a.partial ? 1 : -1; // მხოლოდ კომუნალური გამოკლებული — სრულის შემდეგ
-      const c = cmp(a.leftEur, b.leftEur);
+      const c = cmp(a.afterEur, b.afterEur);
       return sort === 'left-desc' ? -c : c;
     });
   }
@@ -105,9 +99,9 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
 
   function load() { syncProfile(); compute(); render(); }
 
-  const head = ['', 'ქალაქი', 'ქვეყანა', 'ყოველთვიური თანხა S', 'ქირა (რეკომენდებული)', 'საცხოვრებელი ხარჯი', 'დარჩება ხელზე', 'დარჩება ქირის შემდეგ', 'K', 'E', 'ინდექსი', 'ვალუტა'];
-  const pdfCells = (r) => [r.flagText ? `${r.city} (${r.flagText})` : r.city, r.country, money(r.S), money(r.G), r.living == null ? '—' : `${money(r.living)}${r.estimated ? ' ≈' : ''}`,
-    r.left == null ? '—' : `${money(r.left)}${r.leftEurText ? ` (≈ ${money(r.leftEurText)} EUR)` : ''}`, money(r.afterRent), r.k ?? '—', r.e != null ? `${r.e}%` : '—', r.index ?? '—', r.cur];
+  const head = ['', 'ქალაქი', 'ქვეყანა', 'ყოველთვიური თანხა S', 'ქირა (რეკომენდებული)', 'დარჩება ქირის შემდეგ', 'K', 'E', 'ვალუტა'];
+  const pdfCells = (r) => [r.flagText ? `${r.city} (${r.flagText})` : r.city, r.country, money(r.S), money(r.G),
+    r.afterRent == null ? '—' : `${money(r.afterRent)}${r.afterEurText ? ` (≈ ${money(r.afterEurText)} EUR)` : ''}`, r.k ?? '—', r.e != null ? `${r.e}%` : '—', r.cur];
 
   function render() {
     if (!rows) { replace(box, h('p', { class: 'muted' }, 'იტვირთება…')); return; }
@@ -130,7 +124,7 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
     toggleAll.addEventListener('click', () => { for (const r of view()) { if (allSel) selected.delete(r.locationId); else selected.add(r.locationId); } render(); box.querySelector('[data-testid="cities-select-all"]')?.focus(); });
     const beds = bedsNow();
     const posLabel = pos.selectedOptions[0]?.textContent ?? '';
-    const legend = `დარჩება ხელზე = S − ქირა (რეკომენდებული: Eurostat ↔ Numbeo, ${beds} საძ.) − საცხოვრებელი ხარჯი (ოჯახის შემადგენლობით; ქირის, სწავლისა და დაზღვევის გარეშე; ≈ შეფასებული). დაბალი/არასაკმარისი სანდოობისა და დედაქალაქის მონაცემის ქალაქები — ცალკე, ⚠-ით.` + ` S — ოფიციალური K, E და საბაზისო თანხით. S — ოფიციალური K, E და საბაზისო თანხით. USD ქალაქების რიგი — EUR-ში გადაყვანით (Numbeo-ს კურსით${rate ? `, 1 EUR = ${toFixed2(rate)} USD` : ''}); ვალუტები არ იკრიბება. სწავლა არ ითვლება.`;
+    const legend = `დარჩება ქირის შემდეგ = S − ქირა (რეკომენდებული: Eurostat ↔ Numbeo, ${beds} საძ.). S — ოფიციალური K, E და საბაზისო თანხით. სხვა ხარჯები (კვება, კომუნალური…) არ აკლდება. დაბალი/არასაკმარისი სანდოობის და დედაქალაქის ქირა — ⚠-ით (დედაქალაქი/არასაკმარისი — ცალკე, ბოლოს). USD ქალაქების რიგი — EUR-ში გადაყვანით (Numbeo-ს კურსით${rate ? `, 1 EUR = ${toFixed2(rate)} USD` : ''}); ვალუტები არ იკრიბება. სწავლა არ ითვლება.`;
     const pdf = h('button', { type: 'button', class: 'btn small', 'data-testid': 'cities-pdf' }, 'PDF ჩამოტვირთვა');
     pdf.addEventListener('click', async () => {
       pdf.disabled = true;
@@ -150,7 +144,7 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
       h('p', { class: 'tiny muted clegend' }, legend),
       h('div', { class: 'table-scroll', role: 'region', 'aria-label': 'ქალაქების ცხრილი', tabindex: '0' },
         h('table', { class: 'ctable', 'data-testid': 'cities-table' },
-          h('thead', null, h('tr', null, head.map((t, i) => h('th', { scope: 'col', class: i >= 3 && i <= 10 ? 'num' : null }, t)))),
+          h('thead', null, h('tr', null, head.map((t, i) => h('th', { scope: 'col', class: i >= 3 && i <= 7 ? 'num' : null }, t)))),
           h('tbody', null, list.map((r) => {
             const id = uid('f');
             const cb = h('input', { id, type: 'checkbox', checked: selected.has(r.locationId), 'aria-label': `მონიშვნა: ${r.city}` });
@@ -159,15 +153,13 @@ export function mountCities(root, { data, marketFor, usdPerEur = null, getProfil
               h('th', { scope: 'row' }, r.city, r.note ? h('span', { class: 'row-note' }, r.note) : null,
                 r.flagText ? h('span', { class: 'row-warn', 'data-testid': 'cities-row-warning' }, `⚠ ${r.flagText}`) : null), h('td', null, r.country),
               h('td', { class: 'num' }, money(r.S)), h('td', { class: 'num' }, money(r.G)),
-              h('td', { class: 'num' }, money(r.living), r.estimated ? h('span', { class: 'est', title: 'ინდექსით შეფასებული' }, ' ≈') : null),
-              h('td', { class: 'num strong' + neg(r.left), 'data-testid': 'cities-col-left', 'data-value': r.left ?? '', 'data-eur': r.leftEur != null ? toFixed2(r.leftEur) : '', 'data-partial': r.partial ? '1' : '' },
-                money(r.left), r.leftEurText ? h('span', { class: 'eur' }, `≈ ${money(r.leftEurText)} EUR`) : null),
-              h('td', { class: 'num' + neg(r.afterRent) }, money(r.afterRent)), h('td', { class: 'num' }, r.k ?? '—'), h('td', { class: 'num' }, r.e != null ? `${r.e}%` : '—'),
-              h('td', { class: 'num small-idx' }, r.index ?? '—'), h('td', null, r.cur));
+              h('td', { class: 'num strong' + neg(r.afterRent), 'data-testid': 'cities-col-after', 'data-value': r.afterRent ?? '', 'data-eur': r.afterEur != null ? toFixed2(r.afterEur) : '' },
+                money(r.afterRent), r.afterEurText ? h('span', { class: 'eur' }, `≈ ${money(r.afterEurText)} EUR`) : null),
+              h('td', { class: 'num' }, r.k ?? '—'), h('td', { class: 'num' }, r.e != null ? `${r.e}%` : '—'), h('td', null, r.cur));
             cb.addEventListener('change', () => { if (cb.checked) selected.add(r.locationId); else selected.delete(r.locationId); if (onlySel) render(); else tr.classList.toggle('sel', cb.checked); });
             return tr;
           })))),
-      h('p', { class: 'msource' }, 'წყარო: Numbeo.com (მოპოვებულია Apify-ის მეშვეობით; შენახული ასლები). საორიენტაციოა; ოფიციალური თანხა — S (ბრძანება).'));
+      h('p', { class: 'msource' }, 'ქირის წყარო: Eurostat (ოფიციალური) და Numbeo.com (მოპოვებულია Apify-ის მეშვეობით; შენახული ასლები). საორიენტაციოა; ოფიციალური თანხა — S (ბრძანება).'));
   }
   return { load };
 }

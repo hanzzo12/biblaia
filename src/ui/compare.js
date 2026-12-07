@@ -3,19 +3,14 @@
 import { h, replace, uid, clearButton } from './dom.js';
 import * as core from '../core/index.js';
 import { missionPicker, shortName } from './picker.js';
-import { marketTiles, rentFor, WITH_DATA, marketRows, marketNotes, GROCERIES_LABEL, householdFromMembers } from './market.js';
+import { marketTiles, rentFor, rentDetail, CONF_KA, WITH_DATA, marketNotes } from './market.js';
 import { computeChain, chainRows } from './chain.js';
 import { R, mul, div, toFixed2, fromExactString } from '../core/rational.js';
 import { comparePdf, downloadBytes } from './pdf/reports.js';
 import { baseNoteText } from './result.js';
 
-const SORTS = [['mine', 'ჩემი თანმიმდევრობა'], ['asc', 'იაფიდან ძვირისკენ'], ['desc', 'ძვირიდან იაფისკენ']];
-/** რანჟირების მაჩვენებელი: Numbeo „ცხოვრება + ქირა“ ინდექსი, თუ არა — ცხოვრების ინდექსი */
-const costIndex = (md) => {
-  if (!md || !WITH_DATA.has(md.status)) return null;
-  const x = md.indices?.costOfLivingPlusRent ?? md.indices?.costOfLiving ?? null;
-  return x == null ? null : Number(x);
-};
+// დალაგება — დარჩენილი თანხით ქირის (და სწავლის) შემდეგ; USD → EUR საორიენტაციო კურსით მხოლოდ რიგისთვის (ვალუტები არ იკრიბება).
+const SORTS = [['mine', 'ჩემი თანმიმდევრობა'], ['desc', 'მეტი რჩება → ნაკლები'], ['asc', 'ნაკლები → მეტი']];
 
 export function mountCompare(root, { data, service, scenario, calc, beds, parseMoney, usdPerEur = null, getMissionId, getRentRaw }) {
   const rate = usdPerEur ? (/^\d+(\/\d+)?$/.test(usdPerEur) ? fromExactString(usdPerEur) : R(usdPerEur)) : null;
@@ -42,7 +37,7 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
   window.addEventListener('afterprint', () => document.body.classList.remove('print-compare'));
   const panel = h('div', { class: 'cpanel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cmp-title' },
     h('div', { class: 'chead' }, h('h2', { id: 'cmp-title', tabindex: '-1' }, 'შედარება'), h('div', { class: 'chead-actions no-print' }, pdfBtn, printBtn), closeBtn),
-    h('p', { class: 'muted small clegend' }, 'თქვენი თანამდებობით, ოჯახითა და სწავლით. ქირა — Numbeo-ს საშუალო ცენტრში (შეცვლადი). საცხოვრებელი ხარჯი — Numbeo, ქირისა და სწავლის გარეშე. ≈ — შეფასებული ან კურსით გადაყვანილი. ვალუტები არ იკრიბება.'),
+    h('p', { class: 'muted small clegend' }, 'თქვენი თანამდებობით, ოჯახითა და სწავლით. ქირა — რეკომენდებული (Eurostat ↔ Numbeo, შეცვლადი). აკლდება მხოლოდ ქირა (და სწავლა); სხვა ხარჯები არ აკლდება. ვალუტები არ იკრიბება.'),
     h('div', { class: 'ctools no-print' }, addBox, sortBox), grid);
   root.append(panel);
   root.hidden = true;
@@ -70,15 +65,21 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
     });
   }
 
+  /** დარჩენილი თანხა ქირის შემდეგ EUR-ში (რიგისთვის) ან null */
+  const leftEur = (c) => {
+    const M = colModel(c);
+    if (M.remainderRaw == null) return null;
+    return M.cur === 'EUR' ? Number(M.remainderRaw) : rate ? Number(toFixed2(div(R(M.remainderRaw), rate))) : null;
+  };
   function ordered() {
     if (sort === 'mine') return cols.slice();
-    const k = (c) => costIndex(c.md);
-    return cols.slice().sort((a, b) => {
-      const x = k(a), y = k(b);
+    const keyed = cols.map((c) => ({ c, k: leftEur(c) }));
+    return keyed.sort((a, b) => {
+      const x = a.k, y = b.k;
       if (x == null && y == null) return 0;
       if (x == null) return 1; if (y == null) return -1; // უცნობი — ბოლოში
       return sort === 'asc' ? x - y : y - x;
-    });
+    }).map((x) => x.c);
   }
   /** ახალი თანმიმდევრობა → „ჩემი თანმიმდევრობა“ */
   function setOrder(list) { cols.splice(0, cols.length, ...list); sort = 'mine'; render(); }
@@ -105,12 +106,11 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
     const eduOk = curNow === cur || !!conv;          // სწავლა ითვლება ყველა ქალაქში (საჭიროებისას — გადაყვანით)
     const eduConverted = hasEdu && !!conv;
     const r = calc(scenario({ missionId: c.missionId, rent, extras: false, keepEdu: eduOk, eduConvert: conv }));
-    const fam = householdFromMembers(base.family);
-    const chain = computeChain(r, c.md, fam, { hasEdu: hasEdu && eduOk });
+    const chain = computeChain(r, { hasEdu: hasEdu && eduOk });
     const mm = r?.monthly || {};
     const S = rent == null ? mm.DminusT : mm.S;
     const money = (x) => (x == null ? '—' : `${core.formatAmount(x)} ${cur}`);
-    const rows = marketRows(c.md, beds(), { compact: true, familyCount: fam });
+    const rd = c.md?.currency === cur ? rentDetail(c.md, beds()) : null;
     const pending = c.loading && !own.value;
     return {
       c, m, cur, own, numbeo, rent, eduOk, hasEdu, chain, S,
@@ -119,21 +119,18 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
       remLabel: hasEdu && eduOk ? 'დარჩება ქირისა და სწავლის შემდეგ' : 'დარჩება ქირის შემდეგ',
       remNote: rent == null ? (pending ? 'ფასები იტვირთება…' : 'მიუთითეთ ქირა') : eduConverted ? '≈ სწავლა გადაყვანილია Numbeo-ს კურსით' : hasEdu && !eduOk ? 'სწავლა არ ითვლება (კურსი უცნობია)' : null,
       C: r?.monthly?.C?.value ?? null,
-      livingRaw: rent == null ? null : chain.living.value,
-      livingText: rent == null || chain.living.value == null ? (pending ? '…' : '—') : money(chain.living.value),
       Stext: pending ? '…' : S?.value == null ? '—' : money(S.value),
       F: rent == null ? '—' : money(chain.rent.F),
       extra: rent == null ? '—' : chain.rent.surplus != null && Number(chain.rent.surplus) > 0 ? `0 (ზედმეტი ${money(chain.rent.surplus)})` : money(chain.rent.extra),
-      rentLabel: own.value != null ? `თქვენი, ${beds()} საძინებელი` : numbeo ? `Numbeo, ცენტრი, ${beds()} საძინებელი` : `${beds()} საძინებელი`,
+      rentLabel: own.value != null ? `თქვენი, ${beds()} საძინებელი` : numbeo ? `რეკომენდებული, ${beds()} საძინებელი${rd ? `; სანდოობა: ${CONF_KA[rd.confidence] ?? '—'}` : ''}${rd?.fallback ? '; დედაქალაქი' : ''}` : `${beds()} საძინებელი`,
       rentText: money(rent),
-      market: rows ? rows.slice(1).map((x) => [x.label === GROCERIES_LABEL ? 'სურსათი — 15 პროდუქტის ერთეულის ფასი ჯამში (არა თვიური ხარჯი)' : x.label, x.value]) : [['ფასები', c.md ? '—' : 'მიუწვდომელია']],
+      market: [],
       notes: marketNotes(c.md).map((n) => n.text),
-      index: c.md?.indices?.costOfLivingPlusRent ?? c.md?.indices?.costOfLiving ?? null,
       source: WITH_DATA.has(c.md?.status) ? c.md?.provider?.attribution_ka ?? null : null,
     };
   }
-  const pdfCol = (M) => ({ city: M.city, name: M.name, cur: M.cur, remainder: M.remainder, remNote: M.remNote, living: M.livingText, livingNote: M.chain.living.estimated ? '≈ ინდექსით შეფასებული' : M.chain.living.kind === 'utilities' ? 'კომუნალური + ინტერნეტი' : null,
-    notes: M.notes, S: M.Stext, F: M.F, extra: M.extra, rent: M.rentText, rentLabel: M.rentLabel, market: M.market, index: M.index, source: M.source });
+  const pdfCol = (M) => ({ city: M.city, name: M.name, cur: M.cur, remainder: M.remainder, remNote: M.remNote,
+    notes: M.notes, S: M.Stext, F: M.F, extra: M.extra, rent: M.rentText, rentLabel: M.rentLabel, market: M.market, source: M.source });
 
   function cardFor(c, i, n) {
     const M = colModel(c);
@@ -154,10 +151,7 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
       h('div', { class: 'csum' },
         h('p', { class: 'c-s-l' }, M.remLabel),
         h('p', { class: 'c-s' + (String(M.remainderRaw ?? '').startsWith('-') ? ' neg' : ''), 'data-testid': 'compare-remainder', 'data-value': M.remainderRaw ?? '' }, M.remainder),
-        h('p', { class: 'tiny muted c-note', 'data-testid': M.remNote?.startsWith('≈') ? 'edu-converted' : null }, M.remNote ?? ' '),
-        h('p', { class: 'c-s-l' }, 'დარჩება საცხოვრებელი ხარჯების შემდეგ (საორიენტაციო)'),
-        h('p', { class: 'c-s2' + (String(M.livingRaw ?? '').startsWith('-') ? ' neg' : ''), 'data-testid': 'compare-remainder-living', 'data-value': M.livingRaw ?? '' }, M.livingText),
-        h('p', { class: 'tiny muted c-note2' }, M.chain.living.estimated ? '≈ ინდექსით შეფასებული' : M.chain.living.kind === 'utilities' ? 'გამოკლებულია კომუნალური + ინტერნეტი' : ' ')),
+        h('p', { class: 'tiny muted c-note', 'data-testid': M.remNote?.startsWith('≈') ? 'edu-converted' : null }, M.remNote ?? ' ')),
       h('div', { class: 'cdet' },
         h('div', { class: 'crow' }, h('span', null, M.rent == null ? 'თვიური თანხა (ქირის გარეშე)' : 'თვიური სამივლინებო თანხა'), h('strong', { 'data-testid': 'compare-S', 'data-value': M.S?.value ?? '' }, M.Stext)),
         M.rent == null ? null : h('ol', { class: 'cchain', 'data-testid': 'compare-chain', 'aria-label': 'როგორ მივიღეთ' }, chainRows(M.chain).slice(1).map((x) => h('li', { class: x.strong ? 'strong' : null },
@@ -166,7 +160,7 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
           h('span', { class: 'with-cur' }, h('span', { class: 'inp-wrap' }, rentInp, clearButton(rentInp)), h('span', { class: 'cur' }, M.cur))),
         h('div', { class: 'crow' }, h('span', null, 'რამდენს ანაზღაურებს (F)'), h('strong', null, M.F)),
         h('div', { class: 'crow' }, h('span', null, 'თქვენ ამატებთ ქირაში'), h('strong', null, M.extra))),
-      h('div', { class: 'cmarket' }, marketTiles(c.md, beds(), { loading: c.loading, source: false, compact: true, familyCount: householdFromMembers(scenario({}).family) })),
+      h('div', { class: 'cmarket' }, marketTiles(c.md, beds(), { loading: c.loading, source: false, compact: true })),
       h('div', { class: 'cmove no-print' }, left, right));
     // გადათრევა (მაუსი)
     card.addEventListener('dragstart', (e) => { dragId = c.missionId; card.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', c.missionId); } catch { /* */ } });
@@ -203,7 +197,7 @@ export function mountCompare(root, { data, service, scenario, calc, beds, parseM
     const sel = h('select', { id: sid, 'data-testid': 'compare-sort' }, SORTS.map(([v, t]) => h('option', { value: v, selected: v === sort }, t)));
     sel.addEventListener('change', () => { sort = sel.value; render(); sortBox.querySelector('select')?.focus(); });
     replace(sortBox, h('div', { class: 'field' }, h('label', { for: sid }, 'დალაგება'), sel,
-      h('p', { class: 'tiny muted' }, 'სიძვირე — Numbeo-ს „ცხოვრება + ქირა“ ინდექსით. თანმიმდევრობა — თრევით ან ← →.')));
+      h('p', { class: 'tiny muted' }, 'რიგი — დარჩენილი თანხით ქირის შემდეგ (USD — EUR-ში გადაყვანით, მხოლოდ რიგისთვის). თანმიმდევრობა — თრევით ან ← →.')));
     const list = ordered();
     replace(grid, list.length ? list.map((c, i) => cardFor(c, i, list.length)) : h('p', { class: 'muted' }, 'დაამატეთ ქალაქი შესადარებლად.'));
     const src = cols.find((c) => WITH_DATA.has(c.md?.status) && c.md?.provider)?.md?.provider;

@@ -1,7 +1,7 @@
 // საფეხური 4: მთავარი — დარჩენილი თანხა ქირისა და სწავლის შემდეგ; დანარჩენი — ბარათებად; დეტალები ერთი ღილაკით.
 import { h, uid } from './dom.js';
 import * as core from '../core/index.js';
-import { marketTiles, marketRows, marketNotes, householdFromMembers } from './market.js';
+import { marketTiles, marketRows, marketNotes } from './market.js';
 import { computeChain, renderChain, rentBreakdownRows, chainRows, CHAIN_NOTE } from './chain.js';
 import { R, sub, mul, toFixed2, fromExactString } from '../core/rational.js';
 
@@ -39,15 +39,13 @@ export function resultModel({ r, rOld = null, st, sc, mission, data, personName,
   const ins = st.ex.insurance ? (r?.insurance?.perPerson || []).map((p) => ({ name: personName(p.personId), cap: v(p.annualCap), reimb: v(p.reimbursable), entered: p.policyCost != null && v(p.policyCost) != null })) : [];
   const sum = (xs) => { const ok = xs.filter((x) => x != null); return ok.length === xs.length && ok.length ? (ok.reduce((a, b) => a + Math.round(Number(b) * 100), 0) / 100).toFixed(2) : null; };
   const heroVal = noRent ? null : v(r?.remainder?.value);
-  const household = householdFromMembers(st.family);
-  const chain = computeChain(r, md, household, { hasEdu });
-  const living = chain.living;
+  const chain = computeChain(r, { hasEdu });
   return {
-    cur, noRent, hasEdu, undetermined, why, m, ed, ot, ins, md, mdLoading, beds, familyCount: household, living, chain,
+    cur, noRent, hasEdu, undetermined, why, m, ed, ot, ins, md, mdLoading, beds, chain,
     chainRows: chainRows(chain), chainNote: CHAIN_NOTE, rentRows: rentBreakdownRows(chain), baseNote: baseNoteText(data),
     city: mission?.location_ka ?? '',
     editions: editionsModel(r, rOld, cur, noRent),
-    marketRows: marketRows(md, beds, { familyCount: household }), marketNotes: marketNotes(md),
+    marketRows: marketRows(md, beds), marketNotes: marketNotes(md),
     insCapTotal: sum(ins.map((p) => p.cap).filter((x) => x != null).length ? ins.map((p) => p.cap).filter((x) => x != null) : [null]), insReimbTotal: ins.some((p) => p.entered) ? sum(ins.filter((p) => p.entered).map((p) => p.reimb)) : null,
     hero: heroVal,
     missing: (r?.missingInputs || [])[0]?.message_ka ?? null,
@@ -180,7 +178,7 @@ export function renderResult(M, { onPdf, onPrint, onCompare }) {
         h('li', { class: 'total' }, h('span', null, 'ოჯახის ჯამური წლიური ლიმიტი'), h('strong', null, M.insCapTotal == null ? '—' : `${core.formatAmount(M.insCapTotal)} ${cur} / წელი`)),
         M.insReimbTotal != null ? h('li', { class: 'total' }, h('span', null, 'ანაზღაურდება სულ (შეყვანილი პოლისებით)'), h('strong', null, `${core.formatAmount(M.insReimbTotal)} ${cur}`)) : null)] : null) : null,
     M.city ? h('section', { class: 'mcard mres', 'data-testid': 'market-result', 'aria-live': 'polite' },
-      h('h3', null, `ცხოვრების ღირებულება — ${M.city}`), marketTiles(M.md, M.beds, { loading: M.mdLoading, familyCount: M.familyCount })) : null,
+      h('h3', null, `ბინის ქირა — ${M.city} (საორიენტაციო)`), marketTiles(M.md, M.beds, { loading: M.mdLoading })) : null,
     h('div', { class: 'actions no-print' }, pdfBtn, printBtn, detBtn, cmpBtn),
     det,
     M.baseNote ? h('p', { class: 'base-note', 'data-testid': 'base-note' }, M.baseNote) : null,

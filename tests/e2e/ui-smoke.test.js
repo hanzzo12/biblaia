@@ -127,7 +127,7 @@ test('ოფლაინ file://: ვენის სცენარი ოთ�
   assert.match(await rb.innerText(), /თქვენ ამატებთ\s+178\.32 EUR/);
   // ოფლაინ: ჩაშენებული ასლი (შენახული მონაცემი), EUR-ში
   assert.match(await page.getByTestId('market-result').innerText(), /შენახული მონაცემი · \d{2}\.\d{2}\.\d{4}/);
-  assert.match(await val(page, '[data-testid="remainder-living"]'), /^-?\d+\.\d{2}$/);
+  assert.equal(await page.getByTestId('remainder-living').count(), 0, '2026-12-07: no living-cost remainder');
   await page.getByTestId('how').click();
   assert.equal(await val(page, 'tr[data-component="D"] td'), '5716.82');
   assert.deepEqual(external, []);
@@ -269,24 +269,31 @@ test('ონლაინ: ქირის წინასწარი შევ�
   await page.close();
 });
 
-test('ონლაინ შედეგი: ცხოვრების ღირებულების ბლოკი და ნაშთი საცხოვრებელი ხარჯების შემდეგ', async () => {
+// 2026-12-07 (მფლობელის მოთხოვნა): საბაზრო მონაცემიდან ჩანს და აკლდება მხოლოდ ქირა — სხვა საორიენტაციო ხარჯი არსად.
+const NO_LIVING = /საცხოვრებელი ხარჯ|საბოლოოდ \(საორიენტაციო\)|კომუნალური \(|ინტერნეტი \(|სურსათი|რესტორან|თვიური ხარჯი|ცხოვრების ღირებულების ინდექსი/;
+test('ონლაინ შედეგი: ბლოკი მხოლოდ ქირით; ჯაჭვი აკლებს მხოლოდ ქირას (და სწავლას); საცხოვრებელი ხარჯი არსად', async () => {
   const { page, errors } = await openOnline();
   await vienna(page);
   await page.getByTestId('market-result').locator('.irow').first().waitFor();
   const mr = await page.getByTestId('market-result').innerText();
+  assert.match(mr, /ბინის ქირა — .* \(საორიენტაციო\)/);
   assert.equal(await val(page, '[data-testid="market-result"] [data-testid="market-rent"]'), '3000.00');
-  assert.match(mr, /გარეუბანი 2 250\.00/);
-  assert.equal(await val(page, '[data-testid="market-result"] [data-testid="market-budget"]'), '3750.00');
-  for (const k of ['rent', 'utilities', 'internet', 'groceries', 'restaurants', 'budget', 'index']) assert.equal(await page.locator(`[data-testid="market-result"] [data-tile="${k}"] svg`).count(), 1, k);
+  assert.match(mr, /გარეუბანი, 3 საძ\.[\s\S]*2 250\.00/);
+  assert.equal(await page.locator('[data-testid="market-result"] [data-testid="market-budget"]').count(), 0);
+  for (const k of ['utilities', 'internet', 'groceries', 'restaurants', 'budget', 'index']) assert.equal(await page.locator(`[data-testid="market-result"] [data-tile="${k}"]`).count(), 0, k);
+  assert.equal(await page.locator('[data-testid="market-result"] [data-tile="rent"] svg').count(), 1);
   assert.match(mr, /1 EUR = 1\.08 USD/);
-  // ოჯახით → ოთხსულიანი ოჯახის შეფასება: 4333.13 − 3750.00
-  assert.equal(await val(page, '[data-testid="remainder-living"]'), '583.13');
-  assert.match(await page.getByTestId('chain').innerText(), /ოთხსულიანი ოჯახის/);
-  assert.match(await page.getByTestId('chain').innerText(), /ქირა ზემოთ ერთხელ აკლდება/);
+  assert.doesNotMatch(mr, NO_LIVING);
+  const chain = await page.getByTestId('chain').innerText();
+  assert.doesNotMatch(chain, NO_LIVING);
+  assert.equal(await page.getByTestId('remainder-living').count(), 0);
+  assert.equal(await val(page, '[data-testid="chain-remainder"]'), '4333.13', 'ჯაჭვის ბოლო = ნაშთი ქირის (და სწავლის) შემდეგ');
+  assert.equal(await page.locator('[data-testid="chain"] .chain-row').last().locator('[data-testid="chain-remainder"]').count(), 1);
+  assert.match(chain, /ქირა ზემოთ|აკლდება მხოლოდ ქირა/);
   assert.equal(await val(page, '[data-testid="hero-remainder"]'), '4333.13', 'ოფიციალური ნაწილი არ იცვლება');
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('pdf-download').click()]);
   const info = pdfInfo(await dl.path());
-  if (info) { assert.equal(info.pages, 1); assert.match(info.text, /583\.13 EUR/); assert.match(info.text, /ცხოვრების ღირებულება/); }
+  if (info) { assert.equal(info.pages, 1); assert.match(info.text, /4 ?333\.13 EUR/); assert.match(info.text, /ბინის ქირა/); assert.doesNotMatch(info.text, NO_LIVING); }
   if (SHOTS) { await page.screenshot({ path: path.join(SHOTS, 'd-step4-online.png'), fullPage: true }); await dl.saveAs(path.join(SHOTS, 'result-online.pdf')); }
   assert.deepEqual(errors, []);
   await page.close();
@@ -302,16 +309,15 @@ test('შედარება: EUR + USD ბარათები გვერ�
   const cards = page.locator('.ccard');
   assert.equal(await cards.count(), 2);
   assert.equal(await cards.nth(0).getByTestId('compare-S').getAttribute('data-value'), '5895.13');
-  assert.equal(await cards.nth(0).getByTestId('compare-remainder-living').getAttribute('data-value'), '583.13');
-  assert.match(await cards.nth(1).getByTestId('compare-remainder-living').getAttribute('data-value'), /^-?\d+\.\d{2}$/);
-  assert.match(await cards.nth(1).innerText(), /გამოკლებულია კომუნალური/);
+  assert.equal(await page.getByTestId('compare-remainder-living').count(), 0, 'no living-cost remainder in the comparison');
+  for (const k of [0, 1]) assert.doesNotMatch(await cards.nth(k).innerText(), NO_LIVING);
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('compare-pdf').click()]);
   const cinfo = pdfInfo(await dl.path());
-  if (cinfo) { assert.equal(cinfo.pages, 1); assert.match(cinfo.text, /ვაშინგტონი/); assert.match(cinfo.text, /4 333\.13 EUR/); }
+  if (cinfo) { assert.equal(cinfo.pages, 1); assert.match(cinfo.text, /ვაშინგტონი/); assert.match(cinfo.text, /4 333\.13 EUR/); assert.doesNotMatch(cinfo.text, NO_LIVING); }
   if (SHOTS) await dl.saveAs(path.join(SHOTS, 'compare.pdf'));
   assert.match(await cards.nth(1).innerText(), /USD/);
   assert.match(await cards.nth(1).getByTestId('compare-S').getAttribute('data-value'), /^\d+\.\d{2}$/);
-  assert.match(await cards.nth(1).innerText(), /Numbeo, ცენტრი, 3 საძინებელი/);
+  assert.match(await cards.nth(1).innerText(), /რეკომენდებული, 3 საძინებელი/);
   assert.match(await cards.nth(0).innerText(), /დარჩება ქირისა და სწავლის შემდეგ/);
   assert.equal(await cards.nth(0).getByTestId('compare-remainder').getAttribute('data-value'), '4333.13');
   // სწავლა ითვლება ყველა ქალაქში: USD ბარათზე — გადაყვანილი Numbeo-ს კურსით
@@ -329,7 +335,7 @@ test('შედარება: EUR + USD ბარათები გვერ�
   await page.close();
 });
 
-test('შედარება: 7 ქალაქი, დალაგება ინდექსით, ← → და გადათრევა, PDF 2 გვერდი', async () => {
+test('შედარება: 7 ქალაქი, დალაგება ქირის შემდეგ დარჩენილით, ← → და გადათრევა, PDF 2 გვერდი', async () => {
   const { page, errors } = await openPage();
   await vienna(page);
   await page.getByTestId('compare-open').click();
@@ -362,14 +368,13 @@ test('შედარება: 7 ქალაქი, დალაგება �
   await page.close();
 });
 
-test('ქალაქების სიძვირე: დარჩება ხელზე (K, E + Numbeo), პროფილი, დალაგება, მონიშვნა, PDF', async () => {
+test('ქალაქების სიძვირე: დარჩება ქირის შემდეგ (S − რეკომენდებული ქირა), პროფილი, დალაგება, მონიშვნა, PDF', async () => {
   const { page, errors, external } = await openPage();
   // პროფილი კალკულატორიდან: ვენა, პირველი/მეორე მდივანი 60%, მარტო — შედეგის გვერდის ციფრებთან შესადარებლად
   await pickMission(page, 'Vienna'); await next(page);
   await page.getByTestId('pos-A2-R6').check(); await next(page); await next(page);
   await page.getByTestId('hero-remainder').waitFor();
   const resAfterRent = await val(page, '[data-testid="hero-remainder"]');
-  const resLeft = await val(page, '[data-testid="remainder-living"]');
   await page.getByTestId('cities-tab').click();
   const rows = page.locator('[data-testid="cities-table"] tbody tr');
   await rows.first().waitFor();
@@ -377,12 +382,14 @@ test('ქალაქების სიძვირე: დარჩება �
   assert.equal(await page.getByTestId('cities-profile-position').inputValue(), 'A2-R6');
   assert.equal(await page.getByTestId('cities-profile-family').inputValue(), '0');
   const vie = page.locator('tr[data-location="AT-VIENNA"]');
-  assert.equal(await vie.getByTestId('cities-col-left').getAttribute('data-value'), resLeft, 'იგივე, რაც შედეგის გვერდზე');
-  assert.match(await vie.innerText(), new RegExp(resAfterRent.replace(/\B(?=(\d{3})+(?!\d))/g, ' ').replace('.', '\\.')));
-  // ნაგულისხმევი: მეტი რჩება ხელზე → ნაკლები (EUR საფუძველზე), უცნობი — ბოლოში
-  // რიგი: სრული შეფასება → მხოლოდ კომუნალური (data-partial) → დედაქალაქის / დაბალი სანდოობის (tr[data-flag], 2026-12) → მონაცემის გარეშე; თითოეულ ჯგუფში data-eur-ით
-  const cells = async () => page.locator('[data-testid="cities-col-left"]').evaluateAll((els) => els.map((e) => ({ eur: e.getAttribute('data-eur') === '' ? null : Number(e.getAttribute('data-eur')), partial: e.getAttribute('data-partial') === '1', flag: ['capital', 'insufficient'].includes(e.closest('tr').getAttribute('data-flag')) })));
-  const tier = (c) => (c.eur == null ? 3 : c.flag ? 2 : c.partial ? 1 : 0);
+  // 2026-12-07: რიგი = S − ქირა (შედეგის გვერდის ნაშთი, სწავლის გარეშე); საცხოვრებელი ხარჯის/„ხელზე“ სვეტები აღარ არის
+  assert.equal(await vie.getByTestId('cities-col-after').getAttribute('data-value'), resAfterRent, 'იგივე, რაც შედეგის გვერდზე');
+  const headText = await page.locator('[data-testid="cities-table"] thead').innerText();
+  assert.doesNotMatch(headText, /საცხოვრებელი ხარჯი|დარჩება ხელზე|ინდექსი/);
+  assert.doesNotMatch(await page.locator('#cities').innerText(), NO_LIVING);
+  // ნაგულისხმევი: მეტი რჩება → ნაკლები (EUR საფუძველზე), უცნობი — ბოლოში; დედაქალაქის/არასაკმარისი ქირა — ცალკე ჯგუფი
+  const cells = async () => page.locator('[data-testid="cities-col-after"]').evaluateAll((els) => els.map((e) => ({ eur: e.getAttribute('data-eur') === '' ? null : Number(e.getAttribute('data-eur')), flag: ['capital', 'insufficient'].includes(e.closest('tr').getAttribute('data-flag')) })));
+  const tier = (c) => (c.eur == null ? 3 : c.flag ? 2 : 0);
   const checkOrder = (cs, dir) => {
     for (let i = 1; i < cs.length; i++) {
       assert.ok(tier(cs[i - 1]) <= tier(cs[i]), 'ჯგუფების რიგი');
@@ -391,12 +398,11 @@ test('ქალაქების სიძვირე: დარჩება �
   };
   const first = await cells();
   checkOrder(first, 'desc');
-  assert.ok(!first[0].partial, 'ნაწილობრივი მონაცემის ქალაქი პირველი არ არის');
   await page.getByTestId('cities-sort').selectOption('left-asc');
   checkOrder(await cells(), 'asc');
   // პროფილის შეცვლა გადაითვლის
   await page.getByTestId('cities-profile-family').selectOption('2');
-  assert.notEqual(await vie.getByTestId('cities-col-left').getAttribute('data-value'), resLeft);
+  assert.notEqual(await vie.getByTestId('cities-col-after').getAttribute('data-value'), resAfterRent);
   await rows.nth(0).locator('input[type=checkbox]').check();
   await rows.nth(2).locator('input[type=checkbox]').check();
   await page.getByTestId('cities-only-selected').check();
@@ -406,7 +412,7 @@ test('ქალაქების სიძვირე: დარჩება �
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'd-cities.png') });
   const [dl] = await Promise.all([page.waitForEvent('download'), page.getByTestId('cities-pdf').click()]);
   const info = pdfInfo(await dl.path());
-  if (info) { assert.ok(info.pages >= 3); assert.match(info.text, /ქალაქების სიძვირე/); assert.match(info.text, /დარჩება ხელზე/); }
+  if (info) { assert.ok(info.pages >= 3); assert.match(info.text, /ქალაქების სიძვირე/); assert.match(info.text, /დარჩება ქირის შემდეგ/); assert.doesNotMatch(info.text, /დარჩება ხელზე|საცხ. ხარჯი|საცხოვრებელი ხარჯ/); }
   if (SHOTS) await dl.saveAs(path.join(SHOTS, 'cities.pdf'));
   await page.setViewportSize({ width: 375, height: 800 });
   const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -464,7 +470,7 @@ async function viennaAlone(page) {
   const rent = await page.getByTestId('rent').inputValue();
   await next(page);
   await page.getByTestId('hero-remainder').waitFor();
-  await page.waitForFunction(() => document.querySelector('[data-testid="remainder-living"]')?.getAttribute('data-value'));
+  await page.waitForFunction(() => document.querySelector('[data-testid="chain-remainder"]')?.getAttribute('data-value'));
   return rent;
 }
 
@@ -472,12 +478,15 @@ test('გადმოსაწერი ფაილი (data-standalone) სტ
   assert.match(readFileSync(path.join(root, 'dist/rotation-calculator.html'), 'utf8').slice(0, 200), /<html lang="ka" data-standalone="1">/);
   assert.doesNotMatch(readFileSync(path.join(root, 'dist/web/index.html'), 'utf8').slice(0, 200), /data-standalone/);
   const { page, api, pageErrors } = await openStaticHost('dist/rotation-calculator.html');
-  // 2026-12: ქირა ივსება რეკომენდებულით (Eurostat × HICP, ჩაშენებული runtime.json); ცხოვრების ხარჯი — ოფიციალური 1 ზრდასრულისთვის
+  // ქირა ივსება რეკომენდებულით (Eurostat × HICP, ჩაშენებული runtime.json); 2026-12-07: აკლდება მხოლოდ ქირა
+  // ხელით: ვენა, A2-R6 (60%), მარტო → ქირა 1326.15, S 4829.18, საბოლოო 3503.03
   assert.equal(await viennaAlone(page), '1326.15', 'ქირა ივსება ჩაშენებული რეკომენდებული ქირით');
-  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1718.16'); // 2026-12-03c: living cost aged to the latest HICP month (D9)
   assert.equal(await page.getByTestId('S').getAttribute('data-value'), '4829.18');
+  assert.equal(await page.getByTestId('hero-remainder').getAttribute('data-value'), '3503.03');
+  assert.equal(await page.getByTestId('remainder-living').count(), 0);
   await page.getByTestId('cities-tab').click();
-  assert.equal(await page.locator('[data-testid="cities-col-left"]').count(), 80);
+  assert.equal(await page.locator('[data-testid="cities-col-after"]').count(), 80);
+  assert.equal(await page.locator('tr[data-location="AT-VIENNA"] [data-testid="cities-col-after"]').getAttribute('data-value'), '3503.03', 'ქალაქების რიგი: S − ქირა');
   assert.deepEqual(api, [], 'ქსელის მოთხოვნა /api-ზე არ უნდა გაიგზავნოს');
   assert.deepEqual(pageErrors, []);
   await page.close();
@@ -486,7 +495,7 @@ test('გადმოსაწერი ფაილი (data-standalone) სტ
 test('ონლაინ ვერსია სტატიკურ ჰოსტზე (/api → 404): ჩაშენებულ ასლზე გადადის', async () => {
   const { page, api, pageErrors } = await openStaticHost('dist/web/index.html');
   assert.equal(await viennaAlone(page), '1326.15');
-  assert.equal(await page.getByTestId('remainder-living').getAttribute('data-value'), '1718.16'); // 2026-12-03c: living cost aged to the latest HICP month (D9)
+  assert.equal(await page.getByTestId('hero-remainder').getAttribute('data-value'), '3503.03');
   assert.ok(api.some((u) => u.startsWith('/api/market')), 'ონლაინ ვერსია ჯერ სერვერს მიმართავს');
   assert.deepEqual(pageErrors, []);
   await page.close();

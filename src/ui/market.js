@@ -141,57 +141,35 @@ export function livingRemainder(remainder, md, familyCount) {
   return { value: toFixed2(sub(R(remainder), d.deduction)), note: d.note, deduction: toFixed2(d.deduction), label: d.label, estimated: !!d.estimated, kind: d.kind, ...extra };
 }
 
-/** ბლოკის სტრიქონები — ეკრანისა და PDF-ის საერთო წყარო. */
-export function marketRows(md, beds, { compact = false, familyCount = 0 } = {}) {
+/** Numbeo-ს ქირის ერთეულები (ცენტრი/გარეუბანი, 1 და 3 საძინებელი). */
+export const NUMBEO_RENT_ITEMS = Object.freeze([['centre_1br', 'ცენტრი, 1 საძ.'], ['outside_1br', 'გარეუბანი, 1 საძ.'], ['centre_3br', 'ცენტრი, 3 საძ.'], ['outside_3br', 'გარეუბანი, 3 საძ.']]);
+
+/**
+ * ქირის სტრიქონები — ეკრანისა და PDF-ის საერთო წყარო. საბაზრო მონაცემიდან ჩანს მხოლოდ ქირა (მფლობელის გადაწყვეტილება,
+ * 2026-12-07): რეკომენდებული ქირა არჩეული საძინებლებისთვის (სანდოობით) + Numbeo-ს ცენტრი/გარეუბანი 1 და 3 საძინებელზე.
+ */
+export function marketRows(md, beds, { compact = false } = {}) {
   if (!hasData(md)) return null;
   const cur = md.currency;
-  const u = md.utilities || {}; const g = md.groceries || {}; const r = md.restaurants || {}; const b = md.budget || null;
-  const c = avg(md.rent?.items?.[`centre_${beds}br`]); const o = avg(md.rent?.items?.[`outside_${beds}br`]);
   const rows = [];
   const rd = rentDetail(md, beds); const rec = rentFor(md, beds);
   const conf = (d) => (d ? ` (სანდოობა: ${CONF_KA[d.confidence] ?? '—'})` : '');
-  if (rd && md.rent?.recommended) rows.push(compact
-    ? { label: `ქირა, ${beds} საძ.`, value: `${money(rec, cur)}${conf(rd)}`, raw: rec }
-    : { label: `ქირა, ${beds} საძინებელი (რეკომენდებული)`, value: `${money(rec, cur)}${conf(rd)}${c != null ? ` · Numbeo ცენტრი ${money(c, cur)}` : ''}`, raw: rec, testid: 'market-rent' });
-  else rows.push(compact
-    ? { label: `ქირა, ${beds} საძ. (ცენტრი)`, value: money(c, cur), raw: c }
-    : { label: `ქირა, ${beds} საძინებელი`, value: `ცენტრი ${money(c, cur)} · გარეუბანი ${money(o, cur)}`, raw: c, testid: 'market-rent' });
-  rows.push({ label: compact ? 'კომუნალური + ინტ.' : 'კომუნალური (85 მ²) + ინტერნეტი', value: avg(u.basic85m2) != null || avg(u.internet) != null ? `${money(avg(u.basic85m2), cur)} + ${money(avg(u.internet), cur)}` : '—', raw: avg(u.basic85m2) });
-  rows.push({ label: GROCERIES_LABEL, value: money(g.basketItemsSum, cur), raw: g.basketItemsSum, long: true });
-  rows.push({ label: compact ? 'რესტორანი' : 'რესტორანი (ბიუჯეტური / საშუალო 2 პირზე)', value: avg(r.inexpensiveMeal) != null || avg(r.midRangeForTwo) != null ? `${money(avg(r.inexpensiveMeal), cur)} / ${money(avg(r.midRangeForTwo), cur)}` : '—', raw: avg(r.inexpensiveMeal) });
-  if (md.metricDetails?.budget_ex_rent_1a) {
-    const liv = livingDeduction(md, familyCount); const hh = hhOf(familyCount);
-    rows.push({ label: `თვიური ხარჯი ქირის გარეშე (${hhText(hh)})`, value: liv.insufficient ? INSUFFICIENT_KA : `${money(toFixed2(liv.deduction), cur)}${liv.estimated ? ' ≈' : ''} (სანდოობა: ${CONF_KA[liv.confidence] ?? '—'})`,
-      raw: liv.deduction ? toFixed2(liv.deduction) : null, testid: compact ? null : 'market-budget' });
-  } else if (b && (avg(b.single) != null || avg(b.family4) != null)) {
-    const est = b.estimated || b.basis === 'estimated-from-index';
-    rows.push({ label: (compact ? 'თვიური ხარჯი (1 / 4 პირი)' : 'თვიური ხარჯი ქირის გარეშე (1 პირი / ოჯახი 4)') + (est ? ' ≈ ინდექსით' : ''), value: `${money(avg(b.single), cur)} / ${money(avg(b.family4), cur)}`, raw: avg(hhOf(familyCount).adults + hhOf(familyCount).children === 1 ? b.single : b.family4), testid: compact ? null : 'market-budget' });
-  }
+  const src = rd ? (rd.sourceValues?.[0]?.sourceId === 'numbeo' ? 'Numbeo, ცენტრი' : 'Eurostat') : 'Numbeo, ცენტრი';
+  rows.push({ label: compact ? `ქირა, ${beds} საძ.` : `რეკომენდებული ქირა, ${beds} საძინებელი (${src})`, value: `${money(rec, cur)}${conf(rd)}${rd?.fallback ? ' · დედაქალაქი' : ''}`, raw: rec, testid: compact ? null : 'market-rent' });
+  if (!compact) for (const [k, label] of NUMBEO_RENT_ITEMS) { const v = avg(md.rent?.items?.[k]); if (v != null) rows.push({ label: `Numbeo — ${label}`, value: money(v, cur), raw: v }); }
   return rows;
 }
 
-/** მცირე შენიშვნები: ასლი, დედაქალაქი, კურსი. */
+/** მცირე შენიშვნები (მხოლოდ ქირისთვის რელევანტური): ასლი, დედაქალაქი, მოძველება, კურსი. */
 export function marketNotes(md) {
   if (!md) return [];
   const out = [];
   const snap = warn(md, 'snapshot_copy');
-  if (snap) out.push({ kind: 'badge', text: snap.message_ka || `შენახული მონაცემი · ${kaDate(md.fetchedAt ?? md.budget?.sourceUpdatedAt)}` });
-  const cap = warn(md, 'capital_fallback');
+  if (snap) out.push({ kind: 'badge', text: snap.message_ka || `შენახული მონაცემი · ${kaDate(md.fetchedAt)}` });
   const fb = P.capitalFallbackOf ? P.capitalFallbackOf(md) : null;
-  if (fb) {
-    // დედაქალაქის მონაცემი არასოდეს ჩანს ქალაქის საკუთარ ფასად
-    const whole = md.resolvedLocation?.matchStatus === 'capital-fallback';
-    const which = whole ? '' : `: ${fb.blocks.map((b) => P.BLOCK_LABELS_KA?.[b] ?? b).join(', ')}`;
-    out.push({ kind: 'line', testid: 'market-capital-fallback', text: `${P.CAPITAL_SCENARIO_LABEL_KA} (${fb.fromCity})${which}` });
-  } else if (cap || md.resolvedLocation?.matchStatus === 'capital-fallback') {
-    out.push({ kind: 'line', text: cap?.message_ka || `ქალაქის მონაცემი არ მოიძებნა — ნაჩვენებია დედაქალაქის (${md.resolvedLocation?.city ?? '—'}) მონაცემი` });
-  }
-  const st = warn(md, 'stale_data');
-  if (st) out.push({ kind: 'line', testid: 'market-stale', text: st.message_ka || 'მოძველებული მონაცემი — არ არის მიმდინარე ფასი' });
-  const lc = warn(md, 'low_confidence');
-  if (lc) out.push({ kind: 'tiny', text: lc.message_ka || 'დაბალი სანდოობა — საორიენტაციოდ' });
-  const be = warn(md, 'budget_estimated');
-  if (be) out.push({ kind: 'tiny', text: be.message_ka || '≈ შეფასებულია Numbeo-ს ინდექსით' });
+  const rentCap = (fb && fb.blocks.includes('rent')) || [1, 2, 3].some((n) => md.metricDetails?.[`rent_${n}br`]?.fallback);
+  if (rentCap) out.push({ kind: 'line', testid: 'market-capital-fallback', text: `${P.CAPITAL_SCENARIO_LABEL_KA} (${fb?.fromCity ?? md.resolvedLocation?.fallbackFrom?.city_ka ?? md.resolvedLocation?.city ?? '—'}): ქირა` });
+  if (md.rent?.status === 'stale') out.push({ kind: 'line', testid: 'market-stale', text: `მოძველებული მონაცემი (არა მიმდინარე): ქირა${md.rent.provenance?.retrievedAt ? ` — ${kaDate(md.rent.provenance.retrievedAt)}` : ''}` });
   const fx = warn(md, 'reference_fx');
   if (fx) out.push({ kind: 'tiny', text: fx.message_ka || '≈ გადაყვანილია USD-დან Numbeo-ს კურსით (საორიენტაციოდ)' });
   return out;
@@ -206,21 +184,20 @@ export function skeleton(rows = 4) {
 }
 
 /** md = null + loading → ჩონჩხი; მონაცემის გარეშე → ერთი ნაცრისფერი ხაზი. */
-export function marketList(md, beds, { loading = false, source = true, compact = false, familyCount = 0 } = {}) {
+export function marketList(md, beds, { loading = false, source = true, compact = false } = {}) {
   if (loading) return h('div', { class: 'market-load', 'aria-busy': 'true' }, h('span', { class: 'sr-only' }, 'ფასები იტვირთება'), skeleton());
   if (md?.status === 'pending_refresh') return h('p', { class: 'muted small', 'data-testid': 'market-unavailable' }, 'ფასები მალე განახლდება');
-  const rows = marketRows(md, beds, { compact, familyCount });
+  const rows = marketRows(md, beds, { compact });
   if (!rows) return h('p', { class: 'muted small', 'data-testid': 'market-unavailable' }, 'ფასები ამჟამად მიუწვდომელია');
   const notes = marketNotes(md);
   return h('div', { class: 'mlist' },
     notes.filter((n) => n.kind === 'badge').map((n) => h('span', { class: 'mbadge' }, n.text)),
     notes.filter((n) => n.kind === 'line').map((n) => h('p', { class: 'muted small mnote', 'data-testid': n.testid ?? null }, n.text)),
     rows.map(row),
-    md.indices?.costOfLiving != null ? h('p', { class: 'mindex' }, compact ? `ინდექსი: ${md.indices.costOfLiving} (ნიუ-იორკი = 100)` : `ცხოვრების ღირებულების ინდექსი: ${md.indices.costOfLiving} (ნიუ-იორკი = 100)`) : null,
     source ? notes.filter((n) => n.kind === 'tiny').map((n) => h('p', { class: 'msource' }, n.text)) : null,
     source && md.provider ? h('p', { class: 'msource', 'data-testid': 'market-source' },
       md.provider.sourceUrl ? h('a', { href: md.provider.sourceUrl, rel: 'noopener noreferrer', target: '_blank' }, md.provider.attribution_ka || 'წყარო: Numbeo.com') : (md.provider.attribution_ka || ''),
-      sourceDatesText(md)) : null);
+      rentSourceDate(md)) : null);
 }
 
 /* ---------- ფილები (ეკრანი): ხატულა + დიდი ციფრი + მოკლე წარწერა ---------- */
@@ -256,7 +233,7 @@ const RANGE_KA = { 'published-min-max': 'წყაროს მინ.–მა�
  */
 export function sourceDisclosure(md, beds) {
   const det = md?.metricDetails; if (!det) return null;
-  const items = [[`rent_${beds}br`, `ქირა, ${beds} საძინებელი`], ['budget_ex_rent_1a', 'საცხოვრებელი ხარჯი, 1 ზრდასრული']].filter(([k]) => det[k]);
+  const items = [[`rent_${beds}br`, `ქირა, ${beds} საძინებელი`]].filter(([k]) => det[k]);
   if (!items.length) return null;
   const cur = md.currency;
   return h('details', { class: 'msrc', 'data-testid': 'market-sources' }, h('summary', null, 'წყარო და სანდოობა'),
@@ -271,39 +248,33 @@ export function sourceDisclosure(md, beds) {
       (d.warnings || []).length ? h('p', { class: 'tiny muted' }, d.warnings.join(' · ')) : null); }));
 }
 
-/** ცხოვრების ღირებულების ფილები. compact — შედარების ბარათისთვის. */
-export function marketTiles(md, beds, { loading = false, compact = false, familyCount = 0, source = true } = {}) {
-  if (loading) return h('div', { class: 'market-load', 'aria-busy': 'true' }, h('span', { class: 'sr-only' }, 'ფასები იტვირთება'), skeleton(3));
+/** ქირის წყაროს თარიღი (მხოლოდ ქირის ბლოკის წარმომავლობა). */
+export function rentSourceDate(md) {
+  const p = md?.rent?.provenance;
+  const d = p?.retrievedAt ? kaDate(p.retrievedAt) : md?.fetchedAt ? kaDate(md.fetchedAt) : '';
+  return d ? ` · ${d}${md.rent?.status === 'stale' ? ' (მოძველებული)' : ''}` : '';
+}
+
+/**
+ * ქირის ფილები (მხოლოდ ქირა — სხვა საორიენტაციო ხარჯები აღარ ჩანს): რეკომენდებული ქირა არჩეული საძინებლებისთვის
+ * სანდოობის ნიშნით + Numbeo-ს ცენტრი/გარეუბანი 1 და 3 საძინებელზე. compact — შედარების ბარათისთვის (მხოლოდ რეკომენდებული).
+ */
+export function marketTiles(md, beds, { loading = false, compact = false, source = true } = {}) {
+  if (loading) return h('div', { class: 'market-load', 'aria-busy': 'true' }, h('span', { class: 'sr-only' }, 'ფასები იტვირთება'), skeleton(compact ? 1 : 3));
   if (md?.status === 'pending_refresh') return h('p', { class: 'muted small', 'data-testid': 'market-unavailable' }, 'ფასები მალე განახლდება');
   if (!hasData(md)) return h('p', { class: 'muted small', 'data-testid': 'market-unavailable' }, 'ფასები ამჟამად მიუწვდომელია');
   const cur = md.currency;
   const m = (x) => (x == null ? '—' : `${formatAmount(x)} ${cur}`);
-  const u = md.utilities || {}; const g = md.groceries || {}; const r = md.restaurants || {}; const b = md.budget || null;
-  const c = avg(md.rent?.items?.[`centre_${beds}br`]); const o = avg(md.rent?.items?.[`outside_${beds}br`]);
   const rec = rentFor(md, beds); const rd = rentDetail(md, beds);
-  const hh = hhOf(familyCount); const alone = hh.adults === 1 && hh.children === 0;
-  const liv = md.metricDetails?.budget_ex_rent_1a ? livingDeduction(md, hh) : null;
-  const bud = liv ? (liv.deduction ? toFixed2(liv.deduction) : null) : b ? avg(alone ? b.single : b.family4) : null;
-  const est = liv ? !!liv.estimated : !!b && (b.estimated === true || b.basis === 'estimated-from-index');
+  const capital = rd ? !!rd.fallback : md.rent?.fallback === true || md.resolvedLocation?.matchStatus === 'capital-fallback';
+  const src = rd ? (rd.sourceValues?.[0]?.sourceId === 'numbeo' ? 'Numbeo, ცენტრი' : 'Eurostat') : 'Numbeo, ცენტრი';
   const notes = marketNotes(md);
-  // დედაქალაქიდან აღებული კატეგორია ფილაზეც ჩანს (არასოდეს — როგორც ქალაქის საკუთარი ფასი)
-  const capTag = (b) => (md[b]?.fallback === true || md.resolvedLocation?.matchStatus === 'capital-fallback' ? ' · დედაქალაქი' : '');
   const tiles = [
-    rd && md.rent?.recommended
-      ? tile('rent', 'ქირა', m(rec), `${beds} საძ. · ${rd.sourceValues?.[0]?.sourceId === 'numbeo' ? 'Numbeo, ცენტრი' : 'Eurostat'}${c != null && rd.sourceValues?.[0]?.sourceId !== 'numbeo' && !compact ? ` · Numbeo ცენტრი ${formatAmount(c)}` : ''}${rd.fallback ? ' · დედაქალაქი' : ''}`, { raw: rec, testid: compact ? null : 'market-rent', conf: rd.confidence })
-      : tile('rent', 'ქირა', m(c), `ცენტრი · ${beds} საძ.${o != null && !compact ? ` · გარეუბანი ${formatAmount(o)}` : ''}${capTag('rent')}`, { raw: c, testid: compact ? null : 'market-rent' }),
-    tile('utilities', 'კომუნალური', m(avg(u.basic85m2)), `85 მ² ბინა, თვეში${capTag('utilities')}`, { icon: 'bolt', raw: avg(u.basic85m2) }),
-    tile('internet', 'ინტერნეტი', m(avg(u.internet)), 'თვეში', { icon: 'wifi', raw: avg(u.internet) }),
-    tile('groceries', 'სურსათი', m(g.basketItemsSum), '15 პროდუქტის ერთ. ფასი · არა თვიური', { icon: 'cart', raw: g.basketItemsSum, title: GROCERIES_LABEL, hidden: GROCERIES_LABEL }),
-    tile('restaurants', 'რესტორანი', m(avg(r.inexpensiveMeal)), `ბიუჯეტური · 2 პირზე ${avg(r.midRangeForTwo) != null ? formatAmount(avg(r.midRangeForTwo)) : '—'}`, { icon: 'food', raw: avg(r.inexpensiveMeal) }),
-    liv
-      ? tile('budget', 'თვიური ხარჯი', liv.insufficient ? 'არასაკმარისი' : m(bud), liv.insufficient ? INSUFFICIENT_KA : `${hhText(hh)} · ქირის გარეშე${est ? ' · ≈ შეფასებული' : ''}${md.metricDetails.budget_ex_rent_1a.fallback ? ' · დედაქალაქი' : ''}`,
-        { icon: 'wallet', raw: bud, testid: compact ? null : 'market-budget', conf: liv.confidence ?? md.metricDetails.budget_ex_rent_1a.confidence })
-      : tile('budget', 'თვიური ხარჯი', m(bud), `${alone ? '1 პირი' : 'ოჯახი (4)'} · ქირის გარეშე${est ? ' · ≈ ინდექსით' : ''}${capTag('budget')}`, { icon: 'wallet', raw: bud, testid: compact ? null : 'market-budget',
-        hidden: b ? `1 პირი: ${m(avg(b.single))}; ოჯახი 4: ${m(avg(b.family4))}` : null }),
-    tile('index', 'ინდექსი', md.indices?.costOfLiving != null ? String(md.indices.costOfLiving) : '—', `ცხოვრება${md.indices?.costOfLivingPlusRent != null ? ` · +ქირა ${md.indices.costOfLivingPlusRent}` : ''} · ნიუ-იორკი = 100`, { icon: 'chart', raw: md.indices?.costOfLiving ?? null }),
-  ].filter(Boolean);
-  const small = [...notes.map((n) => n.text), source && md.provider ? null : null].filter(Boolean);
+    tile('rent', 'ქირა (რეკომენდებული)', m(rec), `${beds} საძ. · ${src}${capital ? ' · დედაქალაქი' : ''}`, { raw: rec, testid: compact ? null : 'market-rent', conf: rd?.confidence }),
+    ...(compact ? [] : NUMBEO_RENT_ITEMS.map(([k, label]) => [k, label, avg(md.rent?.items?.[k])]).filter(([, , v]) => v != null)
+      .map(([k, label, v]) => tile(`numbeo-${k}`, `Numbeo — ${label}`, m(v), `თვეში${capital ? ' · დედაქალაქი' : ''}`, { icon: 'rent', raw: v }))),
+  ];
+  const small = notes.map((n) => n.text);
   const fbNote = notes.some((n) => n.testid === 'market-capital-fallback');
   return h('div', { class: 'mtiles-wrap' },
     h('ul', { class: 'ilist' + (compact ? ' compact' : '') }, tiles),
@@ -311,5 +282,5 @@ export function marketTiles(md, beds, { loading = false, compact = false, family
     compact ? null : sourceDisclosure(md, beds),
     source && md.provider ? h('p', { class: 'msource', 'data-testid': 'market-source' },
       md.provider.sourceUrl ? h('a', { href: md.provider.sourceUrl, rel: 'noopener noreferrer', target: '_blank' }, md.provider.attribution_ka || 'წყარო: Numbeo.com') : (md.provider.attribution_ka || ''),
-      sourceDatesText(md)) : null);
+      rentSourceDate(md)) : null);
 }

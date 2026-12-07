@@ -55,7 +55,7 @@ function drawResult(fonts, M, k) {
   y += hh + fs(16);
   if (!M.noRent && M.hero != null) {
     for (const r of M.chainRows) row(r.label, r.value == null ? '—' : `${formatAmount(r.value)} ${M.cur}`, { sign: r.sign, indent: 14, bold: !!r.strong, vcolor: r.strong ? (String(r.value).startsWith('-') ? [220, 38, 38] : ACCENT) : INK });
-    note(M.living.note ? `${M.living.note}. ${M.chainNote}` : M.chainNote);
+    note(M.chainNote);
   }
   // ბარათები: S, ქირის ანაზღაურება, სწავლა
   const cards = [
@@ -108,10 +108,10 @@ function drawResult(fonts, M, k) {
     row('ოჯახის ჯამური წლიური ლიმიტი', M.insCapTotal == null ? '—' : `${formatAmount(M.insCapTotal)} ${M.cur} / წელი`, { bold: true, sub: M.insReimbTotal != null ? `ანაზღაურდება სულ: ${formatAmount(M.insReimbTotal)} ${M.cur}` : null });
   }
   if (M.marketRows) {
-    heading(`ცხოვრების ღირებულება — ${M.city} (საორიენტაციო)`);
+    heading(`ბინის ქირა — ${M.city} (საორიენტაციო)`);
     if (M.marketNotes.length) { note(M.marketNotes.map((n) => n.text).join(' · ')); y += fs(4); }
     for (const r of M.marketRows) row(r.label, r.value, { size: 8.2 });
-    if (M.md?.indices?.costOfLiving != null) note(`ცხოვრების ღირებულების ინდექსი: ${M.md.indices.costOfLiving} (ნიუ-იორკი = 100) · ${M.md.provider?.attribution_ka ?? ''}`);
+    if (M.md?.provider?.attribution_ka) note(M.md.provider.attribution_ka);
   }
   heading('როგორ დაითვალა');
   for (const r of M.rows) row(`${r.k}   ${r.label}`, r.text, { size: 8.2, color: r.k === 'S' ? ACCENT : INK, vcolor: r.k === 'S' ? ACCENT : INK });
@@ -123,7 +123,7 @@ function drawResult(fonts, M, k) {
 
 function fmtC(c, cur) { const x = c && typeof c === 'object' ? c.value : c; return x == null ? '—' : `${formatAmount(x)} ${cur}`; }
 
-/** cards: [{ city, name, cur, remainder, remNote, living, livingNote, S, F, extra, rentLabel, rent, market: [[label, value]], index, notes, source }] — 6 ქალაქი გვერდზე */
+/** cards: [{ city, name, cur, remainder, remNote, S, F, extra, rentLabel, rent, market: [[label, value]], notes, source }] — 6 ქალაქი გვერდზე */
 export const COMPARE_PER_PAGE = 6;
 export async function comparePdf(cards, { baseNote = null } = {}) {
   const fonts = await loadPdfFonts();
@@ -133,13 +133,11 @@ export async function comparePdf(cards, { baseNote = null } = {}) {
   for (let i = 0; i < Math.max(cards.length, 1); i += COMPARE_PER_PAGE) chunks.push(cards.slice(i, i + COMPARE_PER_PAGE));
   const rows = [
     ['დარჩება ქირისა და სწავლის შემდეგ', (c) => c.remainder, true, (c) => c.remNote],
-    ['დარჩება საცხოვრებელი ხარჯების შემდეგ (საორიენტაციო)', (c) => c.living, true, (c) => c.livingNote],
     ['ყოველთვიური სამივლინებო თანხა', (c) => c.S],
     ['ქირა', (c) => c.rent, false, (c) => c.rentLabel],
     ['რამდენს ანაზღაურებს (F)', (c) => c.F],
     ['თქვენ ამატებთ ქირაში', (c) => c.extra],
     ...((cards.find((c) => (c.market || []).length > 1)?.market || cards[0]?.market || []).map((m, k) => [m[0], (c) => c.market?.[k]?.[1] ?? '—'])),
-    ['ცხოვრება + ქირა ინდექსი (ნიუ-იორკი = 100)', (c) => c.index ?? '—'],
   ];
   chunks.forEach((chunk, pi) => {
     p = p ? p.addPage() : new PdfPage(fonts, W, H);
@@ -190,7 +188,7 @@ function fit(p, t, w, size, bold) {
 export async function citiesPdf(rows, { sortLabel = '', legend = '' } = {}) {
   const fonts = await loadPdfFonts();
   const W = 841.89, H = 595.28, X = 30;
-  const cols = [['ქალაქი', 88], ['ქვეყანა', 96], ['S', 62], ['ქირა', 58], ['საცხ. ხარჯი', 64], ['დარჩება ხელზე', 116], ['ქირის შემდეგ', 64], ['K', 38], ['E', 34], ['ინდ.', 34], ['ვალ.', 38]];
+  const cols = [['ქალაქი', 150], ['ქვეყანა', 110], ['S', 80], ['ქირა', 80], ['დარჩება ქირის შემდეგ', 170], ['K', 50], ['E', 44], ['ვალ.', 46]];
   const per = 28; const n = Math.max(1, Math.ceil(rows.length / per));
   let p = null;
   for (let pi = 0; pi < n; pi++) {
@@ -205,10 +203,10 @@ export async function citiesPdf(rows, { sortLabel = '', legend = '' } = {}) {
     y += 15;
     for (const r of rows.slice(pi * per, pi * per + per)) {
       x = X;
-      r.cells.forEach((v2, k) => { p.text(fit(p, String(v2 ?? '—'), cols[k][1] - 6, 7.6, k === 0 || k === 5), x + 3, y, { size: 7.6, bold: k === 0 || k === 5, color: k === 5 && String(v2).startsWith('-') ? [220, 38, 38] : k === 5 ? ACCENT : INK }); x += cols[k][1]; });
+      r.cells.forEach((v2, k) => { p.text(fit(p, String(v2 ?? '—'), cols[k][1] - 6, 7.6, k === 0 || k === 4), x + 3, y, { size: 7.6, bold: k === 0 || k === 4, color: k === 4 && String(v2).startsWith('-') ? [220, 38, 38] : k === 4 ? ACCENT : INK }); x += cols[k][1]; });
       y += 4; p.line(X, y, W - X, y); y += 11;
     }
-    p.text('წყარო: Numbeo.com (მოპოვებულია Apify-ის მეშვეობით / შენახული ასლები). ' + DISCLAIMER, X, H - 20, { size: 7, color: MUTED });
+    p.text('ქირის წყარო: Eurostat და Numbeo.com (Apify-ის მეშვეობით / შენახული ასლები). ' + DISCLAIMER, X, H - 20, { size: 7, color: MUTED });
   }
   return p.root.toBytes('ქალაქების სიძვირე');
 }

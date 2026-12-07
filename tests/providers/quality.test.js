@@ -12,7 +12,7 @@ import {
 } from '../../src/providers/quality.js';
 import { MARKET_WARNING_LABELS_KA } from '../../src/providers/index.js';
 import { livingDeduction, livingRemainder, marketNotes, rankingFlags, sourceDatesText } from '../../src/ui/market.js';
-import { computeChain } from '../../src/ui/chain.js';
+import { computeChain, chainRows } from '../../src/ui/chain.js';
 import userSnapshot from '../../src/data/market-snapshot.json' with { type: 'json' };
 import apifySnapshot from '../../src/data/market-apify-snapshot.json' with { type: 'json' };
 import liveSnapshot from '../../src/data/market-live-snapshot.json' with { type: 'json' };
@@ -84,7 +84,7 @@ test('capital fallback is explicit: top-level fallback { kind, fromLocationId, f
   for (const k of valued(vat)) assert.equal(vat[k].fallback, true, k);
   assert.ok(vat.warnings.some((w) => w.code === 'capital_fallback'), 'warning code kept');
   const line = marketNotes(vat).find((n) => n.testid === 'market-capital-fallback');
-  assert.equal(line.text, `${CAPITAL_SCENARIO_LABEL_KA} (რომი)`);
+  assert.equal(line.text, `${CAPITAL_SCENARIO_LABEL_KA} (რომი): ქირა`, '2026-12-07: the UI shows market data for rent only');
   // partial: Ganja keeps own rent; only the filled blocks are listed
   const ganja = marketDataFromSnapshot(userSnapshot, 'AZ-GANJA', 'USD', { apifySnapshot });
   assert.ok(validateMarketData(ganja).ok);
@@ -141,12 +141,13 @@ test('no double counting: budget (already includes utilities) is never combined 
   const r = livingRemainder('3000.00', vie, 0);
   assert.equal(r.deduction, vie.budget.single.average.replace(/^(\d+)$/, '$1.00'));
   assert.equal(Number(r.value), Number((3000 - Number(vie.budget.single.average)).toFixed(2)), 'only the budget is deducted (no utilities on top)');
-  // chain: S − G − edu + reimbursement = remainder (core); remainder − living = remainder after living (exactly once each)
+  // chain (2026-12-07, owner decision: only the rent is deducted from market data): S − G − edu + reimbursement = remainder, nothing else
   const exact = (v) => ({ value: v, exact: v });
   const res = { monthly: { S: exact('5000'), G: exact('1200'), T: exact('900'), F: exact('1000') }, education: { expense: exact('800'), total: exact('600') }, remainder: { value: exact('3600') } };
-  const c = computeChain(res, vie, 0, { hasEdu: true });
-  assert.equal(c.matches, true, 'S − G − edu + reimb equals the core remainder');
-  assert.equal(c.living.value, (3600 - Number(vie.budget.single.average)).toFixed(2));
+  const c = computeChain(res, { hasEdu: true });
+  assert.equal(c.matches, true, 'S − G − edu + reimbursement equals the core remainder');
+  assert.equal(c.living, undefined, 'no living-cost deduction in the chain');
+  assert.deepEqual(chainRows(c).map((x) => x.sign), ['', '−', '−', '+', '='], 'chain ends with the remainder after rent (and education)');
   // utilities-only fallback only when there is no budget at all
   const noBudget = structuredClone(vie); delete noBudget.budget;
   assert.equal(livingDeduction(noBudget, 0).kind, 'utilities');
