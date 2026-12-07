@@ -38,6 +38,13 @@ const hhText = ({ adults, children }) => `${adults} ზრდასრული$
  * საორიენტაციო საცხოვრებელი ხარჯი ქირის გარეშე (§9 პ.2): ბიუჯეტი (1 პირი / ოჯახი 4) ან კომუნალური + ინტერნეტი.
  * @returns {{ deduction: any|null, label: string|null, note: string|null }}
  */
+/** წყაროს მოკლე სახელი მომხმარებლისთვის (ტექნიკური id-ის ნაცვლად) */
+const SOURCE_SHORT_KA = {
+  'eurostat-prc_colc_ext': 'Eurostat-ის ოფიციალური კოეფიციენტი',
+  'eurostat-prc_colc_tot': 'Eurostat-ის ოფიციალური კოეფიციენტი',
+  'eurostat-prc_colc_rents': 'Eurostat-ის ქირის კვლევა',
+};
+
 export function livingDeduction(md, familyCount) {
   if (!hasData(md)) return { deduction: null, label: null, note: null };
   // ახალი ბაზა (metricDetails): ერთი ზრდასრულის რეკომენდებული ხარჯი × ოჯახის მასშტაბი (methodology.householdScale).
@@ -47,7 +54,7 @@ export function livingDeduction(md, familyCount) {
     const hb = P.householdBudget(md, hh);
     const d = hb.detail;
     if (hb.insufficient || hb.value == null) {
-      const alts = (d.alternatives || d.sourceValues || []).filter((x) => x.value).map((x) => `${x.sourceId === 'numbeo' ? 'Numbeo × ' + P.NUMBEO_LIVING_CALIBRATION : x.sourceId}: ${formatAmount(x.sourceId === 'numbeo' && !d.alternatives ? String((Math.round(Number(x.value) * Number(P.NUMBEO_LIVING_CALIBRATION) * 100) / 100).toFixed(2)) : x.value)}`);
+      const alts = (d.alternatives || d.sourceValues || []).filter((x) => x.value).map((x) => `${x.sourceId === 'numbeo' ? 'Numbeo × ' + P.NUMBEO_LIVING_CALIBRATION : SOURCE_SHORT_KA[x.sourceId] ?? x.sourceId}: ${formatAmount(x.sourceId === 'numbeo' && !d.alternatives ? String((Math.round(Number(x.value) * Number(P.NUMBEO_LIVING_CALIBRATION) * 100) / 100).toFixed(2)) : x.value)}`);
       return { deduction: null, kind: 'insufficient', insufficient: true, confidence: d.confidence, alternatives: alts, household: hh,
         label: `საცხოვრებელი ხარჯი — ${INSUFFICIENT_KA}`, note: `${INSUFFICIENT_KA}${alts.length ? ` (${alts.join('; ')})` : ''} — არ გამოკლებულა` };
     }
