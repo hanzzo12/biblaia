@@ -1,6 +1,6 @@
 {
   "sourceId": "eurostat-hicp",
-  "retrievedAt": "2026-12-03",
+  "retrievedAt": "2026-12-08",
   "script": "scripts/market/fetch-eurostat-extra.mjs",
   "source": {
     "dataset": "prc_hicp_minr",
