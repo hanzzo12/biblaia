@@ -1,0 +1,36 @@
+{
+ "date": "2026-12-08",
+ "generatedAt": "2026-12-08T00:00:00Z",
+ "methodology": {
+  "version": "2026-12-04",
+  "placeholder": false,
+  "householdScale": "hbs2020-eu27-calibrated-v2"
+ },
+ "refused": false,
+ "reasons": [],
+ "coverage": {
+  "now": {
+   "locations": 76,
+   "values": 626
+  },
+  "previous": {
+   "locations": 76,
+   "values": 626
+  },
+  "candidates": 626,
+  "implausibleShare": 0
+ },
+ "citiesUpdated": [],
+ "significantChanges": [],
+ "removedMetrics": [],
+ "implausible": [],
+ "failedSources": [],
+ "skippedSources": [
+  {
+   "file": "src/data/market/sources/numbeo-audit/2026-12-02.json",
+   "sourceId": "numbeo-audit",
+   "reason": "no observations"
+  }
+ ],
+ "warnings": []
+}
